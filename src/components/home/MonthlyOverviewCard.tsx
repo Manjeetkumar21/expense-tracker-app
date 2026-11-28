@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { TrendingDown, TrendingUp, Wallet } from 'lucide-react-native';
 import Svg, { Polyline } from 'react-native-svg';
 import { COLORS } from '@/constants/theme';
-import { formatCurrency } from '@/utils/currency';
+import { AnimatedCurrencyText } from '@/components/AnimatedCurrencyText';
 
 interface MonthlyOverviewCardProps {
   monthlySpent: number;
@@ -93,12 +93,10 @@ export function MonthlyOverviewCard({
             <Text className="font-medium text-[14px] leading-5 text-ink-secondary">
               Monthly Overview
             </Text>
-            <Text
+            <AnimatedCurrencyText
+              value={monthlySpent}
               className="mt-1 font-bold text-[34px] leading-[40px] text-ink-primary"
-              style={{ fontVariant: ['tabular-nums'] }}
-            >
-              {formatCurrency(monthlySpent)}
-            </Text>
+            />
             <Text className="mt-0.5 font-medium text-[13px] leading-5 text-ink-muted">
               Spent this month
             </Text>

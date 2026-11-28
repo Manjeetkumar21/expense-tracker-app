@@ -4,6 +4,7 @@ import { CalendarDays, ChevronRight } from 'lucide-react-native';
 import { COLORS } from '@/constants/theme';
 import { BudgetSummary } from '@/utils/budgetCalculations';
 import { formatCurrency } from '@/utils/currency';
+import { AnimatedCurrencyText } from '@/components/AnimatedCurrencyText';
 import { SpendingProgressBar } from '@/components/SpendingProgressBar';
 
 const CARD_MIN_HEIGHT = 168;
@@ -38,12 +39,10 @@ export function HomeBudgetMiniCard({
           </Text>
         </View>
 
-        <Text
+        <AnimatedCurrencyText
+          value={summary.spent}
           className="mt-2.5 font-bold text-[22px] leading-7 text-ink-primary"
-          style={{ fontVariant: ['tabular-nums'] }}
-        >
-          {formatCurrency(summary.spent)}
-        </Text>
+        />
         <Text
           className="mt-1 font-medium text-xs leading-4 text-ink-muted"
           style={{ fontVariant: ['tabular-nums'] }}
