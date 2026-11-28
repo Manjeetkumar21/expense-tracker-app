@@ -103,5 +103,6 @@ export const supabase: SupabaseClient = createClient(resolvedUrl, resolvedKey, {
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: Platform.OS === 'web',
+    flowType: 'pkce',
   },
 });

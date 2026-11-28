@@ -354,7 +354,6 @@ export default function ProfileScreen() {
                 name="full_name"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <TextField
-                    variant="raised"
                     label="Full name"
                     value={value}
                     onChangeText={onChange}

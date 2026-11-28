@@ -58,7 +58,7 @@ export function AmountInput({
           </Text>
         ) : null}
         <View
-          className="flex-row items-center rounded-2xl border bg-surface-primary px-5 py-4"
+          className="min-h-[56px] flex-row items-center rounded-full border bg-surface-primary px-5 py-2.5"
           style={{ borderColor }}
         >
           <Text
@@ -82,7 +82,7 @@ export function AmountInput({
             editable={editable}
             selectionColor={COLORS.brand}
             className="flex-1 font-bold text-[34px] text-ink-primary"
-            style={{ fontVariant: ['tabular-nums'] }}
+            style={{ fontVariant: ['tabular-nums'], paddingVertical: 0 }}
           />
         </View>
         {error ? (
@@ -102,7 +102,7 @@ export function AmountInput({
         </Text>
       ) : null}
       <View
-        className="h-13 flex-row items-center rounded-xl border bg-surface-secondary px-4 py-3"
+        className="min-h-[52px] flex-row items-center rounded-full border bg-surface-secondary px-5 py-2.5"
         style={{ borderColor }}
       >
         <Text
@@ -126,7 +126,7 @@ export function AmountInput({
           editable={editable}
           selectionColor={COLORS.brand}
           className="flex-1 font-semibold text-[16px] text-ink-primary"
-          style={{ fontVariant: ['tabular-nums'] }}
+          style={{ fontVariant: ['tabular-nums'], paddingVertical: 0 }}
         />
       </View>
       {error ? (

@@ -21,7 +21,11 @@ import { Lock, Mail, User } from 'lucide-react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { COLORS, FONTS } from '@/constants/theme';
 import { isSupabaseConfigured } from '@/lib/supabase';
-import { getGoogleOAuthRedirectUri, getSupabaseAuthCallbackUrl } from '@/utils/oauthRedirect';
+import {
+  getGoogleOAuthRedirectUri,
+  getSupabaseAuthCallbackUrl,
+  isOAuthCallbackUrl,
+} from '@/utils/oauthRedirect';
 import { EmailAuthFormValues, emailFormSchema, signUpSchema } from '@/schemas/validation';
 import {
   createSessionFromOAuthUrl,
@@ -175,7 +179,7 @@ export default function LoginScreen() {
   }, [enter]);
 
   useEffect(() => {
-    if (!oAuthCallbackUrl) return;
+    if (!oAuthCallbackUrl || !isOAuthCallbackUrl(oAuthCallbackUrl)) return;
 
     let mounted = true;
 
@@ -429,7 +433,7 @@ export default function LoginScreen() {
           <KeyboardAvoidingView className="flex-1" behavior="padding">
             {step === 'options' ? (
               <View className="flex-1 justify-end px-5 pb-4">
-                <Animated.View style={lowBlockStyle} className="gap-7">
+                <Animated.View style={lowBlockStyle} className="gap-2">
                   <HelloGreeting />
 
                   <View className="gap-3">
@@ -440,18 +444,6 @@ export default function LoginScreen() {
                       loading={isGoogleSigningIn}
                       disabled={!isSupabaseConfigured || isSubmitting}
                     />
-
-                    {googleRedirectHint ? (
-                      <Text className="px-1 text-center font-sans text-[10px] leading-4 text-white/50">
-                        If stuck on accounts.google.com: Google Console → Web client → Authorized redirect
-                        URI must be only{' '}
-                        <Text className="text-white/75">
-                          {googleRedirectHint.googleConsoleRedirect ?? '(your-project).supabase.co/auth/v1/callback'}
-                        </Text>
-                        . Supabase → Redirect URLs: <Text className="text-white/75">exp://**</Text>. App:{' '}
-                        {googleRedirectHint.appRedirect}
-                      </Text>
-                    ) : null}
 
                     <SecondaryButton
                       label="Continue with email"
@@ -473,9 +465,6 @@ export default function LoginScreen() {
                       disabled={!isSupabaseConfigured || isBusy}
                     />
 
-                    <Text className="px-2 text-center text-[12px] leading-[18px] text-white/50">
-                      By continuing, you agree to our Terms of Service and Privacy Policy.
-                    </Text>
                   </View>
                 </Animated.View>
               </View>

@@ -7,7 +7,7 @@ interface TextFieldProps extends Omit<TextInputProps, 'style'> {
   label?: string;
   error?: string;
   leftIcon?: React.ReactNode;
-  /** `raised` — on app background (auth). `inset` — inside a surface card (default). */
+  /** `raised` — on app background (auth). `inset` — on cards / forms (default). */
   variant?: 'inset' | 'raised';
   /** Shows eye toggle when `secureTextEntry` is enabled. */
   passwordToggle?: boolean;
@@ -35,6 +35,10 @@ export function TextField({
       ? COLORS.brand
       : COLORS.border;
 
+  const shellClassName =
+    'min-h-[52px] flex-row items-center rounded-full border px-5 py-2.5';
+  const bgClassName = variant === 'raised' ? 'bg-surface-primary' : 'bg-surface-secondary';
+
   return (
     <View>
       {label ? (
@@ -42,12 +46,7 @@ export function TextField({
           {label}
         </Text>
       ) : null}
-      <View
-        className={`flex-row items-center rounded-2xl border px-4 py-3 ${
-          variant === 'raised' ? 'bg-surface-primary' : 'bg-surface-secondary'
-        }`}
-        style={{ borderColor }}
-      >
+      <View className={`${shellClassName} ${bgClassName}`} style={{ borderColor }}>
         {leftIcon ? <View className="mr-2.5">{leftIcon}</View> : null}
         <TextInput
           placeholderTextColor={COLORS.textMuted}
@@ -62,12 +61,13 @@ export function TextField({
             onBlur?.(e);
           }}
           className="flex-1 font-sans text-[15px] text-ink-primary"
+          style={{ paddingVertical: 0 }}
           {...rest}
         />
         {passwordToggle && secureTextEntry ? (
           <Pressable
             onPress={() => setShowPassword((current) => !current)}
-            className="ml-2 h-9 w-9 items-center justify-center rounded-full active:opacity-70"
+            className="ml-1.5 h-8 w-8 items-center justify-center rounded-full active:opacity-70"
             accessibilityRole="button"
             accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
           >

@@ -25,6 +25,8 @@ export async function handleIncomingOAuthUrl(url: string): Promise<Session | nul
   return createSessionFromOAuthUrl(url);
 }
 
+let pendingOAuthExchange: { key: string; promise: Promise<Session | null> } | null = null;
+
 export async function createSessionFromOAuthUrl(url: string): Promise<Session | null> {
   assertSupabaseConfigured();
 
@@ -50,29 +52,42 @@ export async function createSessionFromOAuthUrl(url: string): Promise<Session | 
   }
 
   if (authCode) {
-    let lastError: Error | null = null;
-    for (let attempt = 0; attempt < 4; attempt += 1) {
-      if (attempt > 0) {
-        await new Promise((resolve) => setTimeout(resolve, 350 * attempt));
-      }
-
-      const { data, error } = await supabase.auth.exchangeCodeForSession(authCode);
-      if (!error) {
-        return data.session;
-      }
-
-      lastError = new Error(error.message);
+    if (pendingOAuthExchange?.key === authCode) {
+      return pendingOAuthExchange.promise;
     }
 
-    const { data: existingSession } = await supabase.auth.getSession();
-    if (existingSession.session) {
-      return existingSession.session;
-    }
+    const exchangePromise = (async (): Promise<Session | null> => {
+      let lastError: Error | null = null;
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        if (attempt > 0) {
+          await new Promise((resolve) => setTimeout(resolve, 350 * attempt));
+        }
 
-    throw new Error(
-      lastError?.message ??
-        'Sign-in succeeded in Supabase but the app could not finish the redirect. Close the browser, return to Expo Go, and try Google sign-in once more.'
-    );
+        const { data, error } = await supabase.auth.exchangeCodeForSession(authCode);
+        if (!error) {
+          return data.session;
+        }
+
+        lastError = new Error(error.message);
+      }
+
+      const { data: existingSession } = await supabase.auth.getSession();
+      if (existingSession.session) {
+        return existingSession.session;
+      }
+
+      throw new Error(
+        lastError?.message ??
+          'Sign-in succeeded in Supabase but the app could not finish the redirect. Close the browser, return to the app, and try Google sign-in once more.'
+      );
+    })().finally(() => {
+      if (pendingOAuthExchange?.key === authCode) {
+        pendingOAuthExchange = null;
+      }
+    });
+
+    pendingOAuthExchange = { key: authCode, promise: exchangePromise };
+    return exchangePromise;
   }
 
   throw new Error('Google sign-in did not return a valid session.');
@@ -124,10 +139,7 @@ function waitForOAuthRedirect(authUrl: string, redirectTo: string): Promise<stri
       );
     }, OAUTH_TIMEOUT_MS);
 
-    void WebBrowser.openAuthSessionAsync(authUrl, redirectTo, {
-      showInRecents: false,
-      createTask: false,
-    }).then((authResult) => {
+    void WebBrowser.openAuthSessionAsync(authUrl, redirectTo).then((authResult) => {
       if (settled) return;
 
       if (authResult.type === 'success' && isOAuthCallbackUrl(authResult.url)) {
