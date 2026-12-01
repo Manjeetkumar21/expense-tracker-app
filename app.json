@@ -68,7 +68,8 @@
         {
           "photosPermission": "Allow Expense Tracker to access your photos to set a profile picture."
         }
-      ]
+      ],
+      ["expo-build-properties", { "android": { "buildArchs": ["arm64-v8a"] } }]
     ],
     "extra": {
       "router": {
