@@ -29,9 +29,16 @@ export interface ExpenseRow {
   created_at: string;
 }
 
+export interface MonthlyBudgetRow {
+  user_id: string;
+  month: string; // YYYY-MM, the limit applies from this month until a newer row exists
+  monthly_limit: number;
+  updated_at: string;
+}
+
 export interface UpsertBudgetInput {
   daily_limit: number;
-  monthly_limit: number;
+  monthly_limit: number; // saved as the limit for the current month
 }
 
 export interface CreateExpenseInput {

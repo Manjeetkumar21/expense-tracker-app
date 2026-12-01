@@ -12,12 +12,15 @@ import {
 import {
   formatFullDisplayDate,
   getLocalDateString,
+  getLocalMonthPrefix,
   getTimeGreeting,
 } from '@/utils/date';
+import { getEffectiveMonthlyLimit } from '@/utils/monthlyBudget';
 
 export function useBudgetMetrics() {
   const budget = useAppStore((state) => state.budget);
   const expenses = useAppStore((state) => state.expenses);
+  const monthlyBudgets = useAppStore((state) => state.monthlyBudgets);
   const [referenceDate, setReferenceDate] = useState<Date>(() => new Date());
 
   // Refresh local calendar reference when app returns to foreground or date rolls over
@@ -51,7 +54,8 @@ export function useBudgetMetrics() {
     const monthlySpent = calculateMonthlySpent(expenses, referenceDate);
 
     const dailyLimit = budget?.daily_limit ?? 0;
-    const monthlyLimit = budget?.monthly_limit ?? 0;
+    // The monthly limit is per month: a month uses the newest limit set on or before it.
+    const monthlyLimit = getEffectiveMonthlyLimit(monthlyBudgets, getLocalMonthPrefix(referenceDate));
 
     const dailySummary = calculateBudgetSummary(dailyLimit, dailySpent);
     const monthlySummary = calculateBudgetSummary(monthlyLimit, monthlySpent);
@@ -71,5 +75,5 @@ export function useBudgetMetrics() {
       hasBudgetConfigured:
         Boolean(budget) && (dailyLimit > 0 || monthlyLimit > 0),
     };
-  }, [budget, expenses, referenceDate]);
+  }, [budget, monthlyBudgets, expenses, referenceDate]);
 }

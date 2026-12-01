@@ -1,14 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
+  Pressable,
   ScrollView,
   Text,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CalendarDays, SlidersHorizontal, Wallet } from 'lucide-react-native';
+import { CalendarDays, ChevronRight, PiggyBank, SlidersHorizontal, Wallet } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { COLORS } from '@/constants/theme';
 import {
@@ -17,6 +19,8 @@ import {
 } from '@/schemas/validation';
 import { useAppStore } from '@/store/useAppStore';
 import { formatCurrency } from '@/utils/currency';
+import { getLocalMonthPrefix } from '@/utils/date';
+import { getEffectiveMonthlyLimit } from '@/utils/monthlyBudget';
 import { AmountInput } from '@/components/AmountInput';
 import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { PrimaryButton } from '@/components/PrimaryButton';
@@ -83,12 +87,19 @@ function CurrentLimitsCard({
 }
 
 export default function SettingsScreen() {
+  const router = useRouter();
   const budget = useAppStore((state) => state.budget);
+  const monthlyBudgets = useAppStore((state) => state.monthlyBudgets);
   const saveBudget = useAppStore((state) => state.saveBudget);
 
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+
+  const currentMonthlyLimit = getEffectiveMonthlyLimit(
+    monthlyBudgets,
+    getLocalMonthPrefix()
+  );
 
   const {
     control,
@@ -99,7 +110,7 @@ export default function SettingsScreen() {
     resolver: zodResolver(budgetSettingsSchema),
     defaultValues: {
       daily_limit: budget ? String(budget.daily_limit) : '',
-      monthly_limit: budget ? String(budget.monthly_limit) : '',
+      monthly_limit: String(currentMonthlyLimit || ''),
     },
   });
 
@@ -107,10 +118,10 @@ export default function SettingsScreen() {
     if (budget) {
       reset({
         daily_limit: String(budget.daily_limit),
-        monthly_limit: String(budget.monthly_limit),
+        monthly_limit: String(currentMonthlyLimit || ''),
       });
     }
-  }, [budget, reset]);
+  }, [budget, currentMonthlyLimit, reset]);
 
   const onSaveBudget = async (values: BudgetSettingsFormValues) => {
     setSaveError(null);
@@ -133,7 +144,7 @@ export default function SettingsScreen() {
   };
 
   const currentDaily = budget?.daily_limit ?? 0;
-  const currentMonthly = budget?.monthly_limit ?? 0;
+  const currentMonthly = currentMonthlyLimit;
 
   return (
     <SafeAreaView className="flex-1 bg-bg" edges={['top']}>
@@ -154,12 +165,27 @@ export default function SettingsScreen() {
           <View className="gap-4">
             <CurrentLimitsCard dailyLimit={currentDaily} monthlyLimit={currentMonthly} />
 
+            <Pressable
+              onPress={() => router.push('/savings')}
+              className="flex-row items-center justify-between rounded-3xl border border-border bg-surface-primary p-5 active:bg-surface-secondary"
+              accessibilityRole="button"
+            >
+              <View className="flex-row items-center gap-3">
+                <PiggyBank size={20} color={COLORS.brandSoft} strokeWidth={1.9} />
+                <View>
+                  <Text className="font-semibold text-[16px] text-ink-primary">Savings history</Text>
+                  <Text className="mt-0.5 font-medium text-[12px] text-ink-muted">See how much you saved each month</Text>
+                </View>
+              </View>
+              <ChevronRight size={18} color={COLORS.textSecondary} strokeWidth={2} />
+            </Pressable>
+
             <View className="rounded-3xl border border-border bg-surface-primary p-5">
               <Text className="font-semibold text-[17px] leading-6 text-ink-primary">
                 Edit limits
               </Text>
               <Text className="mt-1 font-sans text-[13px] leading-5 text-ink-secondary">
-                Independent caps for each day and the calendar month.
+                The monthly limit applies to this month. Changing it doesn&apos;t affect past months.
               </Text>
 
               <View className="mt-4 gap-4">

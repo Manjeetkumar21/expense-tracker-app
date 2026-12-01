@@ -135,6 +135,7 @@ export default function RootLayout() {
             animation: 'slide_from_bottom',
           }}
         />
+        <Stack.Screen name="savings" />
         <Stack.Screen
           name="lend-form"
           options={{

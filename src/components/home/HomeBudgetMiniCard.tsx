@@ -43,12 +43,26 @@ export function HomeBudgetMiniCard({ title, summary }: HomeBudgetMiniCardProps) 
           className={`mt-2.5 font-bold text-[22px] leading-7 ${isExceeded ? 'text-danger' : 'text-ink-primary'}`}
         />
         {summary.isConfigured ? (
-          <View className="mt-3">
-            <SpendingProgressBar
-              progressRatio={summary.progressRatio}
-              status={summary.status}
-            />
-          </View>
+          <>
+            <View className="mt-3">
+              <SpendingProgressBar
+                progressRatio={summary.progressRatio}
+                status={summary.status}
+              />
+            </View>
+            <Text
+              className="mt-1.5 font-medium text-xs leading-4"
+              style={{
+                color: isExceeded ? COLORS.danger : COLORS.textSecondary,
+                fontVariant: ['tabular-nums'],
+              }}
+              numberOfLines={1}
+            >
+              {isExceeded
+                ? `${formatCurrency(summary.overage)} over`
+                : `${formatCurrency(summary.remaining)} left`}
+            </Text>
+          </>
         ) : (
           <Text className="mt-1 font-medium text-xs leading-4 text-ink-muted">No limit</Text>
         )}

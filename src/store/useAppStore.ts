@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { Session } from '@supabase/supabase-js';
 import {
   BudgetRow,
+  MonthlyBudgetRow,
   CreateExpenseInput,
   CreateLendInput,
   ExpenseRow,
@@ -10,7 +11,12 @@ import {
   UpdateLendInput,
   UpsertBudgetInput,
 } from '@/types/database';
-import { fetchUserBudget, upsertUserBudget } from '@/services/budgetService';
+import {
+  fetchUserBudget,
+  fetchUserMonthlyBudgets,
+  upsertUserBudget,
+  upsertUserMonthlyBudget,
+} from '@/services/budgetService';
 import {
   createExpense,
   deleteExpense,
@@ -20,11 +26,13 @@ import {
 import { createLend, deleteLend, fetchUserLends, updateLend } from '@/services/lendService';
 import { sortExpensesNewestFirst } from '@/utils/budgetCalculations';
 import { sortLendsNewestFirst } from '@/utils/lendCalculations';
+import { getLocalMonthPrefix } from '@/utils/date';
 
 interface AppState {
   session: Session | null;
   authInitialized: boolean;
   budget: BudgetRow | null;
+  monthlyBudgets: MonthlyBudgetRow[];
   expenses: ExpenseRow[];
   lends: LendRow[];
   isLoadingData: boolean;
@@ -48,6 +56,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   session: null,
   authInitialized: false,
   budget: null,
+  monthlyBudgets: [],
   expenses: [],
   lends: [],
   isLoadingData: false,
@@ -61,6 +70,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   clearUserData: () =>
     set({
       budget: null,
+      monthlyBudgets: [],
       expenses: [],
       lends: [],
       isLoadingData: false,
@@ -81,14 +91,16 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
 
     try {
-      const [budget, expenses, lends] = await Promise.all([
+      const [budget, monthlyBudgets, expenses, lends] = await Promise.all([
         fetchUserBudget(userId),
+        fetchUserMonthlyBudgets(userId),
         fetchUserExpenses(userId),
         fetchUserLends(userId),
       ]);
 
       set({
         budget,
+        monthlyBudgets,
         expenses: sortExpensesNewestFirst(expenses),
         lends: sortLendsNewestFirst(lends),
         dataError: null,
@@ -108,8 +120,20 @@ export const useAppStore = create<AppState>((set, get) => ({
       throw new Error('You must be signed in to update budget settings.');
     }
 
-    const updated = await upsertUserBudget(userId, input);
-    set({ budget: updated, dataError: null });
+    const currentMonth = getLocalMonthPrefix();
+    const [updated, monthly] = await Promise.all([
+      upsertUserBudget(userId, { daily_limit: input.daily_limit, monthly_limit: input.monthly_limit }),
+      upsertUserMonthlyBudget(userId, currentMonth, input.monthly_limit),
+    ]);
+
+    set((state) => ({
+      budget: updated,
+      monthlyBudgets: [
+        ...state.monthlyBudgets.filter((row) => row.month !== currentMonth),
+        monthly,
+      ].sort((a, b) => a.month.localeCompare(b.month)),
+      dataError: null,
+    }));
     return updated;
   },
 
