@@ -1,17 +1,40 @@
-import React from 'react';
-import { Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { differenceInCalendarMonths, format, startOfMonth, subMonths } from 'date-fns';
+import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { COLORS } from '@/constants/theme';
+import { ExpenseRow } from '@/types/database';
+import { getWeeklySpendingForMonth } from '@/utils/budgetCalculations';
 import { formatCurrency } from '@/utils/currency';
+import { parseLocalDate } from '@/utils/date';
 
 interface WeeklySpendingChartProps {
-  weeklyTotals: number[];
+  expenses: ExpenseRow[];
 }
 
-const WEEK_LABELS = ['W1', 'W2', 'W3', 'W4'] as const;
-const CHART_HEIGHT = 112;
-const Y_AXIS_WIDTH = 56;
-const BAR_MAX_WIDTH = 40;
+const WEEK_LABELS = ['Week 1', 'Week 2', 'Week 3', 'Week 4'] as const;
+const PLOT_HEIGHT = 108;
+const LABEL_GAP = 18;
+
+/** Short label that fits under a bar: ₹850, ₹12.4k, ₹1.2L. */
+function compactAmount(amount: number): string {
+  const value = Math.round(amount);
+  if (value >= 100000) {
+    const lakhs = value / 100000;
+    const text = lakhs >= 10 ? String(Math.round(lakhs)) : lakhs.toFixed(1).replace(/\.0$/, '');
+    return `₹${text}L`;
+  }
+  if (value >= 1000) {
+    const thousands = value / 1000;
+    const text =
+      thousands >= 100
+        ? String(Math.round(thousands))
+        : thousands.toFixed(1).replace(/\.0$/, '');
+    return `₹${text}k`;
+  }
+  return `₹${value}`;
+}
 
 function normalizeWeeklyTotals(weeklyTotals: number[]): number[] {
   if (weeklyTotals.length === 4) {
@@ -22,74 +45,151 @@ function normalizeWeeklyTotals(weeklyTotals: number[]): number[] {
   return [0, 0, 0, 0];
 }
 
-export function WeeklySpendingChart({ weeklyTotals }: WeeklySpendingChartProps) {
-  const totals = normalizeWeeklyTotals(weeklyTotals);
+export function WeeklySpendingChart({ expenses }: WeeklySpendingChartProps) {
+  /** 0 = current month, 1 = last month, and so on. */
+  const [monthOffset, setMonthOffset] = useState(0);
+
+  const currentMonthStart = startOfMonth(new Date());
+
+  let earliestDate: string | null = null;
+  for (const expense of expenses) {
+    if (earliestDate === null || expense.expense_date < earliestDate) {
+      earliestDate = expense.expense_date;
+    }
+  }
+  const maxOffset = earliestDate
+    ? Math.max(differenceInCalendarMonths(currentMonthStart, parseLocalDate(earliestDate)), 0)
+    : 0;
+
+  const effectiveOffset = Math.min(monthOffset, maxOffset);
+  const selectedMonth = subMonths(currentMonthStart, effectiveOffset);
+  const canGoPrevious = effectiveOffset < maxOffset;
+  const canGoNext = effectiveOffset > 0;
+
+  const totals = normalizeWeeklyTotals(getWeeklySpendingForMonth(expenses, selectedMonth));
+  const monthTotal = totals.reduce((sum, value) => sum + value, 0);
   const maxValue = Math.max(...totals, 1);
-  const yTickRatios = [1, 0.75, 0.5, 0.25, 0] as const;
+  const monthName = format(selectedMonth, 'MMMM yyyy');
 
   return (
-    <View className="rounded-3xl border border-border bg-surface-primary p-4">
-      <View className="mb-4 flex-row items-center justify-between gap-3">
-        <Text className="shrink font-semibold text-[16px] leading-5 text-ink-primary">
-          Expenses Overview
-        </Text>
-        <View className="rounded-full border border-border bg-surface-secondary px-3 py-1.5">
-          <Text className="font-medium text-[12px] leading-4 text-ink-secondary">This Month</Text>
-        </View>
-      </View>
+    <View className="rounded-3xl border border-border bg-surface-primary px-4 pb-4 pt-4">
+      <Text className="font-semibold text-[16px] leading-5 text-ink-primary">
+        Expenses overview
+      </Text>
 
-      <View className="flex-row" style={{ height: CHART_HEIGHT }}>
-        <View
-          style={{ width: Y_AXIS_WIDTH, height: CHART_HEIGHT }}
-          className="justify-between pr-1"
+      <View className="mt-3 flex-row items-center justify-between gap-3">
+        <View className="flex-row items-center rounded-full border border-border bg-surface-secondary p-0.5">
+          <Pressable
+            onPress={() => setMonthOffset(effectiveOffset + 1)}
+            disabled={!canGoPrevious}
+            hitSlop={6}
+            className="h-8 w-8 items-center justify-center rounded-full active:bg-bg"
+            accessibilityRole="button"
+            accessibilityLabel="Previous month"
+            accessibilityState={{ disabled: !canGoPrevious }}
+          >
+            <ChevronLeft
+              size={16}
+              color={canGoPrevious ? COLORS.textSecondary : COLORS.textMuted}
+              strokeWidth={2.2}
+            />
+          </Pressable>
+          <Text
+            className="min-w-[76px] text-center font-semibold text-[13px] leading-4 text-ink-primary"
+            accessibilityLiveRegion="polite"
+          >
+            {format(selectedMonth, 'MMM yyyy')}
+          </Text>
+          <Pressable
+            onPress={() => setMonthOffset(effectiveOffset - 1)}
+            disabled={!canGoNext}
+            hitSlop={6}
+            className="h-8 w-8 items-center justify-center rounded-full active:bg-bg"
+            accessibilityRole="button"
+            accessibilityLabel="Next month"
+            accessibilityState={{ disabled: !canGoNext }}
+          >
+            <ChevronRight
+              size={16}
+              color={canGoNext ? COLORS.textSecondary : COLORS.textMuted}
+              strokeWidth={2.2}
+            />
+          </Pressable>
+        </View>
+
+        <Text
+          className="shrink font-bold text-[22px] leading-7 text-ink-primary"
+          style={{ fontVariant: ['tabular-nums'] }}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.7}
         >
-          {yTickRatios.map((ratio, index) => {
-            const tick = Math.round(maxValue * ratio);
-            return (
-              <Text
-                key={`y-${index}`}
-                className="text-right font-medium text-ink-muted"
-                style={{ fontSize: 10, lineHeight: 12 }}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.85}
-              >
-                {formatCurrency(tick)}
-              </Text>
-            );
-          })}
-        </View>
-
-        <View className="flex-1 flex-row items-end justify-between gap-2" style={{ height: CHART_HEIGHT }}>
-          {totals.map((amount, index) => {
-            const barHeight = Math.max((amount / maxValue) * (CHART_HEIGHT - 4), amount > 0 ? 6 : 3);
-
-            return (
-              <View key={WEEK_LABELS[index]} className="flex-1 items-center justify-end" style={{ height: CHART_HEIGHT }}>
-                <LinearGradient
-                  colors={[`${COLORS.brand}55`, COLORS.brand]}
-                  start={{ x: 0.5, y: 1 }}
-                  end={{ x: 0.5, y: 0 }}
-                  style={{
-                    width: '100%',
-                    maxWidth: BAR_MAX_WIDTH,
-                    height: barHeight,
-                    borderRadius: 10,
-                  }}
-                />
-              </View>
-            );
-          })}
-        </View>
+          {formatCurrency(monthTotal)}
+        </Text>
       </View>
 
-      <View className="mt-2 flex-row" style={{ paddingLeft: Y_AXIS_WIDTH }}>
-        {WEEK_LABELS.map((label) => (
-          <View key={label} className="flex-1 items-center">
-            <Text className="font-medium text-[11px] leading-4 text-ink-muted">{label}</Text>
+      {monthTotal === 0 ? (
+        <View className="mt-4 items-center justify-center rounded-2xl border border-dashed border-border px-4 py-8">
+          <Text className="text-center font-medium text-[13px] leading-5 text-ink-muted">
+            No expenses in {monthName}
+          </Text>
+        </View>
+      ) : (
+        <View className="mt-5">
+          <View className="flex-row items-end" style={{ height: PLOT_HEIGHT }}>
+            {totals.map((amount, index) => {
+              const barHeight =
+                amount > 0
+                  ? Math.max((amount / maxValue) * (PLOT_HEIGHT - LABEL_GAP), 6)
+                  : 0;
+
+              return (
+                <View
+                  key={WEEK_LABELS[index]}
+                  className="flex-1 items-center justify-end"
+                  style={{ height: PLOT_HEIGHT }}
+                >
+                  {amount > 0 ? (
+                    <Text
+                      className="mb-1.5 font-medium text-ink-secondary"
+                      style={{ fontSize: 11, lineHeight: 14, fontVariant: ['tabular-nums'] }}
+                    >
+                      {compactAmount(amount)}
+                    </Text>
+                  ) : null}
+                  {amount > 0 ? (
+                    <LinearGradient
+                      colors={[COLORS.brandSoft, COLORS.brandMuted]}
+                      start={{ x: 0.5, y: 0 }}
+                      end={{ x: 0.5, y: 1 }}
+                      style={{
+                        width: 28,
+                        height: barHeight,
+                        borderTopLeftRadius: 8,
+                        borderTopRightRadius: 8,
+                        borderBottomLeftRadius: 3,
+                        borderBottomRightRadius: 3,
+                      }}
+                    />
+                  ) : (
+                    <View className="h-1 w-7 rounded-full bg-border" />
+                  )}
+                </View>
+              );
+            })}
           </View>
-        ))}
-      </View>
+
+          <View className="mt-2 h-px bg-border" />
+
+          <View className="mt-2 flex-row">
+            {WEEK_LABELS.map((label) => (
+              <View key={label} className="flex-1 items-center">
+                <Text className="font-medium text-[11px] leading-4 text-ink-muted">{label}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+      )}
     </View>
   );
 }

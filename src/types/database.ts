@@ -4,6 +4,8 @@ export const EXPENSE_CATEGORIES = [
   'Shopping',
   'Entertainment',
   'Bills',
+  'Home',
+  'Petrol',
   'Other',
 ] as const;
 
@@ -45,3 +47,33 @@ export interface UpdateExpenseInput {
   category: ExpenseCategory;
   expense_date: string; // YYYY-MM-DD
 }
+
+export const LEND_PLATFORMS = [
+  'GPay',
+  'PhonePe',
+  'Paytm',
+  'Cash',
+  'Bank Transfer',
+] as const;
+
+/** Sentinel option in the form; the typed free-text name is what gets saved. */
+export const LEND_PLATFORM_OTHER = 'Other' as const;
+
+export interface LendRow {
+  id: string;
+  user_id: string;
+  person_name: string;
+  amount: number;
+  platform: string;
+  lend_date: string; // YYYY-MM-DD local calendar date
+  created_at: string;
+}
+
+export interface CreateLendInput {
+  person_name: string;
+  amount: number;
+  platform: string;
+  lend_date: string; // YYYY-MM-DD
+}
+
+export type UpdateLendInput = CreateLendInput;

@@ -3,8 +3,11 @@ import type { Session } from '@supabase/supabase-js';
 import {
   BudgetRow,
   CreateExpenseInput,
+  CreateLendInput,
   ExpenseRow,
+  LendRow,
   UpdateExpenseInput,
+  UpdateLendInput,
   UpsertBudgetInput,
 } from '@/types/database';
 import { fetchUserBudget, upsertUserBudget } from '@/services/budgetService';
@@ -14,13 +17,16 @@ import {
   fetchUserExpenses,
   updateExpense,
 } from '@/services/expenseService';
+import { createLend, deleteLend, fetchUserLends, updateLend } from '@/services/lendService';
 import { sortExpensesNewestFirst } from '@/utils/budgetCalculations';
+import { sortLendsNewestFirst } from '@/utils/lendCalculations';
 
 interface AppState {
   session: Session | null;
   authInitialized: boolean;
   budget: BudgetRow | null;
   expenses: ExpenseRow[];
+  lends: LendRow[];
   isLoadingData: boolean;
   isRefreshing: boolean;
   dataError: string | null;
@@ -33,6 +39,9 @@ interface AppState {
   addExpense: (input: CreateExpenseInput) => Promise<ExpenseRow>;
   editExpense: (expenseId: string, input: UpdateExpenseInput) => Promise<ExpenseRow>;
   removeExpense: (expenseId: string) => Promise<void>;
+  addLend: (input: CreateLendInput) => Promise<LendRow>;
+  editLend: (lendId: string, input: UpdateLendInput) => Promise<LendRow>;
+  removeLend: (lendId: string) => Promise<void>;
 }
 
 export const useAppStore = create<AppState>((set, get) => ({
@@ -40,6 +49,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   authInitialized: false,
   budget: null,
   expenses: [],
+  lends: [],
   isLoadingData: false,
   isRefreshing: false,
   dataError: null,
@@ -52,6 +62,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({
       budget: null,
       expenses: [],
+      lends: [],
       isLoadingData: false,
       isRefreshing: false,
       dataError: null,
@@ -70,14 +81,16 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
 
     try {
-      const [budget, expenses] = await Promise.all([
+      const [budget, expenses, lends] = await Promise.all([
         fetchUserBudget(userId),
         fetchUserExpenses(userId),
+        fetchUserLends(userId),
       ]);
 
       set({
         budget,
         expenses: sortExpensesNewestFirst(expenses),
+        lends: sortLendsNewestFirst(lends),
         dataError: null,
       });
     } catch (error) {
@@ -139,6 +152,49 @@ export const useAppStore = create<AppState>((set, get) => ({
     await deleteExpense(userId, expenseId);
     set((state) => ({
       expenses: state.expenses.filter((item) => item.id !== expenseId),
+      dataError: null,
+    }));
+  },
+
+  addLend: async (input) => {
+    const userId = get().session?.user?.id;
+    if (!userId) {
+      throw new Error('You must be signed in to record a lend.');
+    }
+
+    const created = await createLend(userId, input);
+    set((state) => ({
+      lends: sortLendsNewestFirst([created, ...state.lends]),
+      dataError: null,
+    }));
+    return created;
+  },
+
+  editLend: async (lendId, input) => {
+    const userId = get().session?.user?.id;
+    if (!userId) {
+      throw new Error('You must be signed in to edit a lend.');
+    }
+
+    const updated = await updateLend(userId, lendId, input);
+    set((state) => ({
+      lends: sortLendsNewestFirst(
+        state.lends.map((item) => (item.id === lendId ? updated : item))
+      ),
+      dataError: null,
+    }));
+    return updated;
+  },
+
+  removeLend: async (lendId) => {
+    const userId = get().session?.user?.id;
+    if (!userId) {
+      throw new Error('You must be signed in to delete a lend.');
+    }
+
+    await deleteLend(userId, lendId);
+    set((state) => ({
+      lends: state.lends.filter((item) => item.id !== lendId),
       dataError: null,
     }));
   },

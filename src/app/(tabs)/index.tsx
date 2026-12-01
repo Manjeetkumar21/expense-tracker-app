@@ -28,6 +28,7 @@ export default function BudgetHomeScreen() {
   const isRefreshing = useAppStore((state) => state.isRefreshing);
   const dataError = useAppStore((state) => state.dataError);
   const loadUserData = useAppStore((state) => state.loadUserData);
+  const expenses = useAppStore((state) => state.expenses);
 
   const {
     dailySummary,
@@ -116,7 +117,7 @@ export default function BudgetHomeScreen() {
               />
             </View>
 
-            <WeeklySpendingChart weeklyTotals={weeklySpending} />
+            <WeeklySpendingChart expenses={expenses} />
 
             <View className="mt-1">
               <View className="mb-3 flex-row items-center justify-between">

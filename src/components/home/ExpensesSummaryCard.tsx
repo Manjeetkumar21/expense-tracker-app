@@ -8,9 +8,17 @@ import { formatCurrency } from '@/utils/currency';
 interface ExpensesSummaryCardProps {
   totalAmount: number;
   expenseCount: number;
+  /** Singular noun for the count line. Defaults to "expense". */
+  itemLabel?: string;
+  icon?: React.ReactNode;
 }
 
-export function ExpensesSummaryCard({ totalAmount, expenseCount }: ExpensesSummaryCardProps) {
+export function ExpensesSummaryCard({
+  totalAmount,
+  expenseCount,
+  itemLabel = 'expense',
+  icon,
+}: ExpensesSummaryCardProps) {
   return (
     <LinearGradient
       colors={[`${COLORS.brand}1F`, COLORS.surfacePrimary]}
@@ -32,12 +40,12 @@ export function ExpensesSummaryCard({ totalAmount, expenseCount }: ExpensesSumma
           <Text className="mt-0.5 font-medium text-[12px] leading-4 text-ink-muted">
             {expenseCount === 0
               ? 'No transactions in this view'
-              : `${expenseCount} expense${expenseCount === 1 ? '' : 's'}`}
+              : `${expenseCount} ${itemLabel}${expenseCount === 1 ? '' : 's'}`}
           </Text>
         </View>
 
         <View className="h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-brand/30 bg-brand/12">
-          <ReceiptText size={22} color={COLORS.brandSoft} strokeWidth={1.85} />
+          {icon ?? <ReceiptText size={22} color={COLORS.brandSoft} strokeWidth={1.85} />}
         </View>
       </View>
     </LinearGradient>

@@ -40,7 +40,7 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { SecondaryButton } from '@/components/SecondaryButton';
 import { TextField } from '@/components/TextField';
 
-const BACKGROUND_IMAGE = require('../../../assets/images/login-bg.jpg');
+const BACKGROUND_IMAGE = require('../../../assets/images/login-bg.png');
 
 type AuthMode = 'signin' | 'signup';
 type AuthStep = 'options' | 'email';

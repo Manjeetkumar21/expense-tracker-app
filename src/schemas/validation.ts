@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { EXPENSE_CATEGORIES } from '@/types/database';
+import {
+  EXPENSE_CATEGORIES,
+  LEND_PLATFORMS,
+  LEND_PLATFORM_OTHER,
+} from '@/types/database';
 
 export const authSchema = z.object({
   email: z
@@ -97,3 +101,40 @@ export const budgetSettingsSchema = z.object({
 });
 
 export type BudgetSettingsFormValues = z.infer<typeof budgetSettingsSchema>;
+
+export const LEND_PLATFORM_OPTIONS = [...LEND_PLATFORMS, LEND_PLATFORM_OTHER] as const;
+
+export const lendSchema = z
+  .object({
+    person_name: z
+      .string()
+      .trim()
+      .min(1, 'Enter the person name')
+      .max(80, 'Name must be 80 characters or less'),
+    amount: z
+      .string()
+      .trim()
+      .min(1, 'Enter an amount')
+      .refine((val) => {
+        const parsed = Number(val);
+        return Number.isFinite(parsed) && parsed > 0;
+      }, 'Amount must be greater than 0')
+      .refine((val) => Number(val) <= 10000000, 'Amount is too large'),
+    platform: z.enum(LEND_PLATFORM_OPTIONS),
+    custom_platform: z
+      .string()
+      .trim()
+      .max(40, 'Platform must be 40 characters or less'),
+    lend_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Select a valid date'),
+  })
+  .superRefine((values, ctx) => {
+    if (values.platform === LEND_PLATFORM_OTHER && values.custom_platform.length === 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['custom_platform'],
+        message: 'Enter the platform name',
+      });
+    }
+  });
+
+export type LendFormValues = z.infer<typeof lendSchema>;

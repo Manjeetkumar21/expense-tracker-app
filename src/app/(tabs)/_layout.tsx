@@ -1,7 +1,7 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ReceiptText, Settings, UserCircle, Wallet } from 'lucide-react-native';
+import { HandCoins, ReceiptText, Settings, UserCircle, Wallet } from 'lucide-react-native';
 import { COLORS, FONTS } from '@/constants/theme';
 
 export default function TabsLayout() {
@@ -44,6 +44,15 @@ export default function TabsLayout() {
           title: 'Expenses',
           tabBarIcon: ({ color }) => (
             <ReceiptText size={22} color={color} strokeWidth={1.9} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="lend"
+        options={{
+          title: 'Lend',
+          tabBarIcon: ({ color }) => (
+            <HandCoins size={22} color={color} strokeWidth={1.9} />
           ),
         }}
       />

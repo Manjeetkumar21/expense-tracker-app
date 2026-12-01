@@ -23,6 +23,7 @@
     "expo-secure-store": "~58.0.3",
     "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.5",
+    "expo-updates": "~58.0.23",
     "expo-web-browser": "~58.1.0",
     "lucide-react-native": "^1.81.0",
     "nativewind": "^4.2.7",
@@ -54,6 +55,11 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
+    "eas:configure": "eas update:configure",
+    "build:apk": "eas build --profile preview --platform android",
+    "build:apk:prod": "eas build --profile production --platform android",
+    "update:push": "eas update --channel preview --environment production",
+    "update:push:prod": "eas update --channel production --environment production",
     "test": "tsc -p tsconfig.test.json && node --test .tmp-test/utils/__tests__/budgetCalculations.test.js"
   },
   "private": true

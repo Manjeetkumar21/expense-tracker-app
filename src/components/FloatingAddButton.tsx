@@ -6,9 +6,13 @@ import { COLORS } from '@/constants/theme';
 
 interface FloatingAddButtonProps {
   onPress: () => void;
+  accessibilityLabel?: string;
 }
 
-export function FloatingAddButton({ onPress }: FloatingAddButtonProps) {
+export function FloatingAddButton({
+  onPress,
+  accessibilityLabel = 'Add Expense',
+}: FloatingAddButtonProps) {
   return (
     <Pressable
       onPress={onPress}
@@ -21,7 +25,7 @@ export function FloatingAddButton({ onPress }: FloatingAddButtonProps) {
         shadowRadius: 8,
       }}
       accessibilityRole="button"
-      accessibilityLabel="Add Expense"
+      accessibilityLabel={accessibilityLabel}
     >
       <LinearGradient
         colors={[COLORS.brandSoft, COLORS.brandMuted]}

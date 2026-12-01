@@ -3,6 +3,8 @@ import { View } from 'react-native';
 import {
   Car,
   Film,
+  Fuel,
+  House,
   Receipt,
   ShoppingBag,
   Tag,
@@ -38,6 +40,10 @@ export function CategoryIcon({
         return <Film size={size} color={iconColor} strokeWidth={1.85} />;
       case 'Bills':
         return <Receipt size={size} color={iconColor} strokeWidth={1.85} />;
+      case 'Home':
+        return <House size={size} color={iconColor} strokeWidth={1.85} />;
+      case 'Petrol':
+        return <Fuel size={size} color={iconColor} strokeWidth={1.85} />;
       case 'Other':
       default:
         return <Tag size={size} color={iconColor} strokeWidth={1.85} />;

@@ -1,14 +1,11 @@
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
-import { CalendarDays, ChevronRight } from 'lucide-react-native';
+import { Text, View } from 'react-native';
+import { CalendarDays } from 'lucide-react-native';
 import { COLORS } from '@/constants/theme';
 import { BudgetSummary } from '@/utils/budgetCalculations';
 import { formatCurrency } from '@/utils/currency';
 import { AnimatedCurrencyText } from '@/components/AnimatedCurrencyText';
 import { SpendingProgressBar } from '@/components/SpendingProgressBar';
-
-const CARD_MIN_HEIGHT = 168;
-const FOOTER_MIN_HEIGHT = 28;
 
 interface HomeBudgetMiniCardProps {
   title: string;
@@ -16,20 +13,22 @@ interface HomeBudgetMiniCardProps {
   onConfigurePress?: () => void;
 }
 
-export function HomeBudgetMiniCard({
-  title,
-  summary,
-  onConfigurePress,
-}: HomeBudgetMiniCardProps) {
-  const limitLabel = summary.isConfigured
-    ? formatCurrency(summary.limit)
-    : 'No limit';
+export function HomeBudgetMiniCard({ title, summary }: HomeBudgetMiniCardProps) {
+  const isExceeded = summary.isConfigured && summary.isExceeded;
 
   return (
+    // The card sizes to its content. Do not put `flex-1` on the inner wrapper:
+    // with no fixed card height it collapses to 0 on relayout and clips the text.
     <View
-      className="flex-1 rounded-3xl border border-border bg-surface-primary p-4 b"
+      className="flex-1 rounded-3xl border border-border bg-surface-primary p-4"
+      style={isExceeded ? { borderColor: COLORS.danger } : undefined}
+      accessibilityLabel={
+        summary.isConfigured
+          ? `${title}: ${formatCurrency(summary.spent)} of ${formatCurrency(summary.limit)}${isExceeded ? ', budget exceeded' : ''}`
+          : `${title}: ${formatCurrency(summary.spent)}, no limit set`
+      }
     >
-      <View className="flex-1">
+      <View>
         <View className="flex-row items-center gap-1">
           <View className="h-4 w-4 shrink-0 items-center justify-center rounded-xl bg-brand/12">
             <CalendarDays size={16} color={COLORS.brand} strokeWidth={2} />
@@ -41,14 +40,18 @@ export function HomeBudgetMiniCard({
 
         <AnimatedCurrencyText
           value={summary.spent}
-          className="mt-2.5 font-bold text-[22px] leading-7 text-ink-primary"
+          className={`mt-2.5 font-bold text-[22px] leading-7 ${isExceeded ? 'text-danger' : 'text-ink-primary'}`}
         />
-        <Text
-          className="mt-1 font-medium text-xs leading-4 text-ink-muted"
-          style={{ fontVariant: ['tabular-nums'] }}
-        >
-          / {limitLabel}
-        </Text>
+        {summary.isConfigured ? (
+          <View className="mt-3">
+            <SpendingProgressBar
+              progressRatio={summary.progressRatio}
+              status={summary.status}
+            />
+          </View>
+        ) : (
+          <Text className="mt-1 font-medium text-xs leading-4 text-ink-muted">No limit</Text>
+        )}
       </View>
     </View>
   );
