@@ -6,9 +6,8 @@ export interface MonthSavings {
   month: string; // YYYY-MM
   limit: number; // 0 = no limit set for this month
   spent: number;
-  /** limit - spent. Negative means the month went over budget. */
+  /** limit - spent. Negative means the month went over budget (debt). */
   saved: number;
-  isCurrent: boolean;
 }
 
 /**
@@ -30,7 +29,10 @@ export function getEffectiveMonthlyLimit(
   return limit;
 }
 
-/** Monthly savings for every month from the first recorded month up to the current one, newest first. */
+/**
+ * Savings for every completed month, newest first.
+ * The current month is excluded: it is still in progress, so nothing is saved or owed yet.
+ */
 export function getMonthlySavingsHistory(
   expenses: ExpenseRow[],
   budgets: MonthlyBudgetRow[],
@@ -53,7 +55,7 @@ export function getMonthlySavingsHistory(
   let cursor = parseLocalDate(`${earliest}-01`);
   const end = parseLocalDate(`${currentMonth}-01`);
 
-  while (cursor <= end) {
+  while (cursor < end) {
     const month = format(cursor, 'yyyy-MM');
     const limit = getEffectiveMonthlyLimit(budgets, month);
     const spent = spentByMonth.get(month) ?? 0;
@@ -62,7 +64,6 @@ export function getMonthlySavingsHistory(
       limit,
       spent,
       saved: limit > 0 ? limit - spent : 0,
-      isCurrent: month === currentMonth,
     });
     cursor = addMonths(cursor, 1);
   }

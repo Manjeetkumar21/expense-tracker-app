@@ -23,10 +23,11 @@ export default function SavingsScreen() {
     [expenses, monthlyBudgets]
   );
 
-  // Only closed months count towards the total, so the current month isn't double-counted while it's still in progress.
+  // History only contains completed months, so this is a final figure.
   const totalSaved = history
-    .filter((row) => !row.isCurrent && row.limit > 0)
+    .filter((row) => row.limit > 0)
     .reduce((sum, row) => sum + row.saved, 0);
+  const totalIsDebt = totalSaved < 0;
 
   return (
     <SafeAreaView className="flex-1 bg-bg" edges={['top']}>
@@ -51,25 +52,27 @@ export default function SavingsScreen() {
         <View className="rounded-3xl border border-border bg-surface-primary p-5">
           <View className="flex-row items-center gap-2">
             <PiggyBank size={18} color={COLORS.brandSoft} strokeWidth={1.9} />
-            <Text className="font-medium text-[13px] text-ink-secondary">Saved in past months</Text>
+            <Text className="font-medium text-[13px] text-ink-secondary">
+              {totalIsDebt ? 'Debt from past months' : 'Saved in past months'}
+            </Text>
           </View>
           <Text
             className="mt-2 font-bold text-[28px] leading-9"
             style={{
-              color: totalSaved < 0 ? COLORS.danger : COLORS.textPrimary,
+              color: totalIsDebt ? COLORS.danger : COLORS.textPrimary,
               fontVariant: ['tabular-nums'],
             }}
           >
-            {formatCurrency(totalSaved)}
+            {formatCurrency(Math.abs(totalSaved))}
           </Text>
           <Text className="mt-1 font-medium text-[12px] text-ink-muted">
-            Budget minus spending, for months that had a limit.
+            Budget minus spending, for finished months that had a limit.
           </Text>
         </View>
 
         {history.length === 0 ? (
           <Text className="mt-6 text-center font-medium text-[14px] text-ink-muted">
-            Set a monthly budget in Settings to start tracking savings.
+            Your savings will appear here once a month with a budget has finished.
           </Text>
         ) : null}
 
@@ -84,7 +87,6 @@ export default function SavingsScreen() {
               <View className="flex-row items-center justify-between">
                 <Text className="font-semibold text-[15px] text-ink-primary">
                   {monthLabel(row.month)}
-                  {row.isCurrent ? ' · so far' : ''}
                 </Text>
                 {hasLimit ? (
                   <Text
@@ -94,7 +96,7 @@ export default function SavingsScreen() {
                       fontVariant: ['tabular-nums'],
                     }}
                   >
-                    {over ? `${formatCurrency(Math.abs(row.saved))} over` : `${formatCurrency(row.saved)} saved`}
+                    {over ? `${formatCurrency(Math.abs(row.saved))} debt` : `${formatCurrency(row.saved)} saved`}
                   </Text>
                 ) : (
                   <Text className="font-medium text-[12px] text-ink-muted">No limit</Text>

@@ -5,10 +5,11 @@ import { format, parseISO } from 'date-fns';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { LinearGradient } from 'expo-linear-gradient';
+import * as WebBrowser from 'expo-web-browser';
 import {
   Calendar,
   Camera,
-  Heart,
+  ExternalLink,
   LogOut,
   Mail,
   Pencil,
@@ -319,11 +320,18 @@ export default function ProfileScreen() {
             {logoutError ? <FeedbackBanner type="error" message={logoutError} /> : null}
 
 
-            <View className="mt-8 items-center">
-              <View className="flex-row items-center gap-1.5">
-                <Text className="font-sans text-[12px] text-ink-muted">Developed by Manjeet Kumar</Text>
-                <Heart size={12} color={COLORS.danger} strokeWidth={2} fill={COLORS.danger} />
-              </View>
+            <View className="mt-8 items-center gap-2">
+              <Text className="font-sans text-[12px] text-ink-muted">Developed by {'<Manjeet Kumar />'}</Text>
+              <Pressable
+                onPress={() => void WebBrowser.openBrowserAsync('https://manjeet-portfolio-21.web.app/')}
+                hitSlop={8}
+                className="flex-row items-center gap-1.5 active:opacity-70"
+                accessibilityRole="link"
+                accessibilityLabel="View portfolio"
+              >
+                <Text className="font-medium text-[13px] text-brand-soft">View portfolio</Text>
+                <ExternalLink size={14} color={COLORS.brandSoft} strokeWidth={2} />
+              </Pressable>
             </View>
           </View>
           

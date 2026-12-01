@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -18,6 +17,7 @@ import { ExpenseItem } from '@/components/ExpenseItem';
 import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { FloatingAddButton } from '@/components/FloatingAddButton';
 import { HomeBudgetMiniCard } from '@/components/home/HomeBudgetMiniCard';
+import { HomeSkeleton } from '@/components/home/HomeSkeleton';
 import { MonthlyOverviewCard } from '@/components/home/MonthlyOverviewCard';
 import { WeeklySpendingChart } from '@/components/home/WeeklySpendingChart';
 
@@ -90,12 +90,7 @@ export default function BudgetHomeScreen() {
         ) : null}
 
         {isLoadingData && recentExpenses.length === 0 ? (
-          <View className="items-center justify-center py-16">
-            <ActivityIndicator size="large" color={COLORS.brand} />
-            <Text className="mt-3 font-medium text-[13px] text-ink-secondary">
-              Loading your budgets...
-            </Text>
-          </View>
+          <HomeSkeleton />
         ) : (
           <View className="gap-4">
             <MonthlyOverviewCard
