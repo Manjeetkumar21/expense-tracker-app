@@ -1,8 +1,8 @@
 import React from 'react';
-import { Pressable } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Plus } from 'lucide-react-native';
 import { COLORS } from '@/constants/theme';
+import { ScalePressable } from '@/components/motion/ScalePressable';
 
 interface FloatingAddButtonProps {
   onPress: () => void;
@@ -14,10 +14,12 @@ export function FloatingAddButton({
   accessibilityLabel = 'Add Expense',
 }: FloatingAddButtonProps) {
   return (
-    <Pressable
+    <ScalePressable
       onPress={onPress}
-      className="absolute bottom-5 right-5 active:opacity-90"
       style={{
+        position: 'absolute',
+        bottom: 20,
+        right: 20,
         elevation: 6,
         shadowColor: COLORS.brandMuted,
         shadowOffset: { width: 0, height: 4 },
@@ -41,6 +43,6 @@ export function FloatingAddButton({
       >
         <Plus size={26} color={COLORS.background} strokeWidth={2.4} />
       </LinearGradient>
-    </Pressable>
+    </ScalePressable>
   );
 }

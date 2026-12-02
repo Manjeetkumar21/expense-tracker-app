@@ -12,6 +12,16 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
+        // Paint the scene background so switching tabs never shows a flash of
+        // the navigator's default background behind the content.
+        sceneStyle: { backgroundColor: COLORS.background },
+        // Tabs default to no animation (an abrupt swap). A short fade between
+        // opaque, same-colored scenes reads as smooth without a background flash.
+        animation: 'fade',
+        transitionSpec: {
+          animation: 'timing',
+          config: { duration: 220 },
+        },
         tabBarActiveTintColor: COLORS.brand,
         tabBarInactiveTintColor: COLORS.textMuted,
         tabBarStyle: {

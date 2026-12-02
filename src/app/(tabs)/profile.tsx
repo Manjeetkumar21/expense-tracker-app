@@ -36,7 +36,6 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { SecondaryButton } from '@/components/SecondaryButton';
 import { TextField } from '@/components/TextField';
 import { UserAvatar } from '@/components/UserAvatar';
-
 function StatCard({
   icon,
   label,
@@ -341,7 +340,7 @@ export default function ProfileScreen() {
       <Modal
         visible={editNameVisible}
         transparent
-        animationType="fade"
+        animationType="slide"
         onRequestClose={closeEditName}
       >
         <Pressable

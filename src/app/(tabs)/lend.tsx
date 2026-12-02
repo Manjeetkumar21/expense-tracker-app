@@ -29,7 +29,7 @@ import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { FloatingAddButton } from '@/components/FloatingAddButton';
 import { LendItem } from '@/components/LendItem';
 import { ExpensesSummaryCard } from '@/components/home/ExpensesSummaryCard';
-
+import { AnimatedListRow } from '@/components/motion/AnimatedListRow';
 const FILTER_OPTIONS: { id: ExpenseFilterMode; label: string }[] = [
   { id: 'all', label: 'All' },
   { id: 'today', label: 'Today' },
@@ -247,7 +247,7 @@ export default function LendScreen() {
           </View>
         )}
         renderItem={({ item }) => (
-          <View className="mb-2.5">
+          <AnimatedListRow style={{ marginBottom: 10 }}>
             <LendItem
               lend={item}
               onPress={handleEditLend}
@@ -255,7 +255,7 @@ export default function LendScreen() {
               onDelete={(target) => setLendToDelete(target)}
               showDate={false}
             />
-          </View>
+          </AnimatedListRow>
         )}
         ListEmptyComponent={
           <View className="mt-6">

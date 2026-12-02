@@ -24,7 +24,6 @@ import { getEffectiveMonthlyLimit } from '@/utils/monthlyBudget';
 import { AmountInput } from '@/components/AmountInput';
 import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { PrimaryButton } from '@/components/PrimaryButton';
-
 function CurrentLimitsCard({
   dailyLimit,
   monthlyLimit,

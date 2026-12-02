@@ -20,6 +20,7 @@ import { HomeBudgetMiniCard } from '@/components/home/HomeBudgetMiniCard';
 import { HomeSkeleton } from '@/components/home/HomeSkeleton';
 import { MonthlyOverviewCard } from '@/components/home/MonthlyOverviewCard';
 import { WeeklySpendingChart } from '@/components/home/WeeklySpendingChart';
+import { StaggerItem } from '@/components/motion/StaggerItem';
 
 export default function BudgetHomeScreen() {
   const router = useRouter();
@@ -93,28 +94,34 @@ export default function BudgetHomeScreen() {
           <HomeSkeleton />
         ) : (
           <View className="gap-4">
-            <MonthlyOverviewCard
-              monthlySpent={monthlySpent}
-              monthOverMonthPercent={monthOverMonthPercent}
-              weeklySpending={weeklySpending}
-            />
-
-            <View className="flex-row items-stretch gap-3">
-              <HomeBudgetMiniCard
-                title="Daily Budget"
-                summary={dailySummary}
-                onConfigurePress={openSettings}
+            <StaggerItem index={0}>
+              <MonthlyOverviewCard
+                monthlySpent={monthlySpent}
+                monthOverMonthPercent={monthOverMonthPercent}
+                weeklySpending={weeklySpending}
               />
-              <HomeBudgetMiniCard
-                title="Monthly Budget"
-                summary={monthlySummary}
-                onConfigurePress={openSettings}
-              />
-            </View>
+            </StaggerItem>
 
-            <WeeklySpendingChart expenses={expenses} />
+            <StaggerItem index={1}>
+              <View className="flex-row items-stretch gap-3">
+                <HomeBudgetMiniCard
+                  title="Daily Budget"
+                  summary={dailySummary}
+                  onConfigurePress={openSettings}
+                />
+                <HomeBudgetMiniCard
+                  title="Monthly Budget"
+                  summary={monthlySummary}
+                  onConfigurePress={openSettings}
+                />
+              </View>
+            </StaggerItem>
 
-            <View className="mt-1">
+            <StaggerItem index={2}>
+              <WeeklySpendingChart expenses={expenses} />
+            </StaggerItem>
+
+            <StaggerItem index={3} style={{ marginTop: 4 }}>
               <View className="mb-3 flex-row items-center justify-between">
                 <Text className="font-semibold text-[17px] text-ink-primary">Recent Expenses</Text>
                 <Pressable
@@ -147,7 +154,7 @@ export default function BudgetHomeScreen() {
                   ))}
                 </View>
               )}
-            </View>
+            </StaggerItem>
           </View>
         )}
       </ScrollView>
