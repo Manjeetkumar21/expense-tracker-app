@@ -15,6 +15,11 @@ export const MOTION = {
   maxStaggerIndex: 6,
   /** Vertical distance (px) a screen travels while fading in. */
   screenOffset: 8,
+  /**
+   * Wait before focusing a form's first field, so the keyboard opens after the
+   * slide-up finishes instead of resizing the window mid-animation.
+   */
+  formFocusDelay: 340,
   /** Scale applied while a primary action is pressed. */
   pressScale: 0.94,
   spring: { damping: 18, stiffness: 260, mass: 0.6 },

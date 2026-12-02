@@ -14,6 +14,7 @@ import { ReceiptText, Search, X } from 'lucide-react-native';
 import { COLORS } from '@/constants/theme';
 import { useFilteredExpenses } from '@/hooks/useFilteredExpenses';
 import { useAppStore } from '@/store/useAppStore';
+import { showToast } from '@/store/useToastStore';
 import { ExpenseRow } from '@/types/database';
 import { ExpenseFilterMode } from '@/utils/budgetCalculations';
 import { formatCurrency } from '@/utils/currency';
@@ -91,6 +92,7 @@ export default function ExpensesScreen() {
     try {
       await removeExpense(expenseToDelete.id);
       setExpenseToDelete(null);
+      showToast('success', 'Expense deleted');
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'Failed to delete expense.';

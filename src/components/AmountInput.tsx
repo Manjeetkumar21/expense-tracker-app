@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, type ComponentRef, type Ref } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import { COLORS } from '@/constants/theme';
 import { CURRENCY_SYMBOL } from '@/utils/currency';
@@ -13,6 +13,8 @@ interface AmountInputProps {
   variant?: 'hero' | 'standard';
   autoFocus?: boolean;
   editable?: boolean;
+  /** Lets a parent focus the field after a screen transition finishes. */
+  inputRef?: Ref<ComponentRef<typeof TextInput>>;
 }
 
 export function sanitizeDecimalInput(text: string): string {
@@ -36,6 +38,7 @@ export function AmountInput({
   variant = 'standard',
   autoFocus = false,
   editable = true,
+  inputRef,
 }: AmountInputProps) {
   const [focused, setFocused] = useState(false);
 
@@ -68,6 +71,7 @@ export function AmountInput({
             {CURRENCY_SYMBOL}
           </Text>
           <TextInput
+            ref={inputRef}
             value={value}
             onChangeText={handleChange}
             onFocus={() => setFocused(true)}
@@ -112,6 +116,7 @@ export function AmountInput({
           {CURRENCY_SYMBOL}
         </Text>
         <TextInput
+          ref={inputRef}
           value={value}
           onChangeText={handleChange}
           onFocus={() => setFocused(true)}

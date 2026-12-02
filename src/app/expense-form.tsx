@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -6,6 +6,7 @@ import {
   ScrollView,
   Switch,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -15,9 +16,11 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { X } from 'lucide-react-native';
 import { CATEGORIES } from '@/constants/categories';
 import { COLORS } from '@/constants/theme';
+import { MOTION } from '@/constants/motion';
 import { BUDGET_TOGGLE_CATEGORY } from '@/types/database';
 import { ExpenseFormValues, expenseSchema } from '@/schemas/validation';
 import { useAppStore } from '@/store/useAppStore';
+import { showToast } from '@/store/useToastStore';
 import { getLocalDateString } from '@/utils/date';
 import { AmountInput } from '@/components/AmountInput';
 import { CategoryIcon } from '@/components/CategoryIcon';
@@ -45,7 +48,6 @@ export default function ExpenseFormScreen() {
   const isEditMode = Boolean(existingExpense);
 
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   const {
@@ -68,6 +70,14 @@ export default function ExpenseFormScreen() {
 
   const selectedCategory = useWatch({ control, name: 'category' });
 
+  const amountInputRef = useRef<ComponentRef<typeof TextInput>>(null);
+  useEffect(() => {
+    if (isEditMode) return undefined;
+    // Focus after the slide-up so the keyboard doesn't open mid-transition.
+    const timer = setTimeout(() => amountInputRef.current?.focus(), MOTION.formFocusDelay);
+    return () => clearTimeout(timer);
+  }, [isEditMode]);
+
   useEffect(() => {
     if (existingExpense) {
       reset({
@@ -82,7 +92,6 @@ export default function ExpenseFormScreen() {
 
   const onSubmit = async (values: ExpenseFormValues) => {
     setSubmitError(null);
-    setSubmitSuccess(null);
     setIsSaving(true);
 
     try {
@@ -98,18 +107,17 @@ export default function ExpenseFormScreen() {
 
       if (isEditMode && existingExpense) {
         await editExpense(existingExpense.id, payload);
-        setSubmitSuccess('Expense updated.');
+        showToast('success', 'Expense updated');
       } else {
         await addExpense(payload);
-        setSubmitSuccess('Expense saved.');
+        showToast('success', 'Expense saved');
       }
 
       // Immediately refresh calculations from backend in the background
       void loadUserData({ silent: true });
 
-      setTimeout(() => {
-        router.back();
-      }, 250);
+      // The toast lives above the navigator, so it stays visible after the form closes.
+      router.back();
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'Unable to save expense.';
@@ -150,10 +158,6 @@ export default function ExpenseFormScreen() {
               <FeedbackBanner type="error" message={submitError} />
             ) : null}
 
-            {submitSuccess ? (
-              <FeedbackBanner type="success" message={submitSuccess} />
-            ) : null}
-
             <Controller
               control={control}
               name="amount"
@@ -165,7 +169,7 @@ export default function ExpenseFormScreen() {
                   onChangeText={onChange}
                   onBlur={onBlur}
                   placeholder="0"
-                  autoFocus={!isEditMode}
+                  inputRef={amountInputRef}
                   editable={!isSaving}
                   error={errors.amount?.message}
                 />

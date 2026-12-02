@@ -23,6 +23,7 @@ import { ProfileNameFormValues, profileNameSchema } from '@/schemas/validation';
 import { pickAndUploadAvatar } from '@/services/avatarService';
 import { signOut, updateUserAvatarUrl, updateUserProfile } from '@/services/authService';
 import { useAppStore } from '@/store/useAppStore';
+import { showToast } from '@/store/useToastStore';
 import { calculateMonthlySpent } from '@/utils/budgetCalculations';
 import { formatCurrency } from '@/utils/currency';
 import {
@@ -151,6 +152,7 @@ export default function ProfileScreen() {
       if (nextSession) {
         setSession(nextSession);
       }
+      showToast('success', 'Profile photo updated');
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Could not update profile photo.';
       setAvatarError(message);
@@ -169,6 +171,7 @@ export default function ProfileScreen() {
         setSession(nextSession);
       }
       setEditNameVisible(false);
+      showToast('success', 'Name updated');
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Could not update name.';
       setProfileError(message);

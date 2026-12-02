@@ -20,6 +20,7 @@ import {
 } from '@/services/authService';
 import { useOAuthDeepLinkHandler } from '@/hooks/useOAuthDeepLinkHandler';
 import { useAppStore } from '@/store/useAppStore';
+import { ToastHost } from '@/components/ToastHost';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -144,6 +145,7 @@ export default function RootLayout() {
           }}
         />
       </Stack>
+      <ToastHost />
     </SafeAreaProvider>
   );
 }

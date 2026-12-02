@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -13,8 +14,10 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { X } from 'lucide-react-native';
 import { COLORS } from '@/constants/theme';
+import { MOTION } from '@/constants/motion';
 import { LendFormValues, LEND_PLATFORM_OPTIONS, lendSchema } from '@/schemas/validation';
 import { useAppStore } from '@/store/useAppStore';
+import { showToast } from '@/store/useToastStore';
 import { LendRow, LEND_PLATFORMS, LEND_PLATFORM_OTHER } from '@/types/database';
 import { getLocalDateString } from '@/utils/date';
 import { AmountInput } from '@/components/AmountInput';
@@ -65,8 +68,15 @@ export default function LendFormScreen() {
 
   const isEditMode = Boolean(existingLend);
 
+  const amountInputRef = useRef<ComponentRef<typeof TextInput>>(null);
+  useEffect(() => {
+    if (isEditMode) return undefined;
+    // Focus after the slide-up so the keyboard doesn't open mid-transition.
+    const timer = setTimeout(() => amountInputRef.current?.focus(), MOTION.formFocusDelay);
+    return () => clearTimeout(timer);
+  }, [isEditMode]);
+
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   const {
@@ -89,7 +99,6 @@ export default function LendFormScreen() {
 
   const onSubmit = async (values: LendFormValues) => {
     setSubmitError(null);
-    setSubmitSuccess(null);
     setIsSaving(true);
 
     try {
@@ -105,15 +114,14 @@ export default function LendFormScreen() {
 
       if (isEditMode && existingLend) {
         await editLend(existingLend.id, payload);
-        setSubmitSuccess('Lend updated.');
+        showToast('success', 'Lend updated');
       } else {
         await addLend(payload);
-        setSubmitSuccess('Lend saved.');
+        showToast('success', 'Lend saved');
       }
 
-      setTimeout(() => {
-        router.back();
-      }, 250);
+      // The toast lives above the navigator, so it stays visible after the form closes.
+      router.back();
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unable to save lend.';
       setSubmitError(message);
@@ -150,9 +158,6 @@ export default function LendFormScreen() {
         >
           <View className="gap-5">
             {submitError ? <FeedbackBanner type="error" message={submitError} /> : null}
-            {submitSuccess ? (
-              <FeedbackBanner type="success" message={submitSuccess} />
-            ) : null}
 
             <Controller
               control={control}
@@ -165,7 +170,7 @@ export default function LendFormScreen() {
                   onChangeText={onChange}
                   onBlur={onBlur}
                   placeholder="0"
-                  autoFocus={!isEditMode}
+                  inputRef={amountInputRef}
                   editable={!isSaving}
                   error={errors.amount?.message}
                 />

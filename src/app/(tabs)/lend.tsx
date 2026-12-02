@@ -13,6 +13,7 @@ import { useRouter } from 'expo-router';
 import { HandCoins, Search, X } from 'lucide-react-native';
 import { COLORS } from '@/constants/theme';
 import { useAppStore } from '@/store/useAppStore';
+import { showToast } from '@/store/useToastStore';
 import { LendRow } from '@/types/database';
 import { ExpenseFilterMode } from '@/utils/budgetCalculations';
 import { formatCurrency } from '@/utils/currency';
@@ -93,6 +94,7 @@ export default function LendScreen() {
     try {
       await removeLend(lendToDelete.id);
       setLendToDelete(null);
+      showToast('success', 'Lend deleted');
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to delete lend.';
       setDeleteError(message);
