@@ -68,12 +68,27 @@ export function calculateBudgetSummary(limit: number, spent: number): BudgetSumm
   };
 }
 
+export interface SpendOptions {
+  /** Include expenses marked as not counting toward budget (e.g. full records in Profile). */
+  includeExcluded?: boolean;
+}
+
+/** Expenses that count toward home budgets, weekly trends and savings by default. */
+export function isCountedInBudget(expense: ExpenseRow): boolean {
+  return expense.counts_toward_budget !== false;
+}
+
+function filterSpendable(expenses: ExpenseRow[], options: SpendOptions): ExpenseRow[] {
+  return options.includeExcluded ? expenses : expenses.filter(isCountedInBudget);
+}
+
 export function calculateDailySpent(
   expenses: ExpenseRow[],
-  referenceDate: Date = new Date()
+  referenceDate: Date = new Date(),
+  options: SpendOptions = {}
 ): number {
   const todayStr = getLocalDateString(referenceDate);
-  return expenses.reduce((sum, expense) => {
+  return filterSpendable(expenses, options).reduce((sum, expense) => {
     if (expense.expense_date === todayStr) {
       return sum + Number(expense.amount);
     }
@@ -83,10 +98,11 @@ export function calculateDailySpent(
 
 export function calculateMonthlySpent(
   expenses: ExpenseRow[],
-  referenceDate: Date = new Date()
+  referenceDate: Date = new Date(),
+  options: SpendOptions = {}
 ): number {
   const monthPrefix = getLocalMonthPrefix(referenceDate);
-  return expenses.reduce((sum, expense) => {
+  return filterSpendable(expenses, options).reduce((sum, expense) => {
     if (expense.expense_date.startsWith(monthPrefix)) {
       return sum + Number(expense.amount);
     }
@@ -142,6 +158,7 @@ export function getWeeklySpendingForMonth(
   const buckets = [0, 0, 0, 0];
 
   for (const expense of expenses) {
+    if (!isCountedInBudget(expense)) continue;
     if (!expense.expense_date.startsWith(monthPrefix)) continue;
     const day = Number.parseInt(expense.expense_date.split('-')[2] ?? '1', 10);
     const weekIndex = Math.min(Math.max(Math.floor((day - 1) / 7), 0), 3);

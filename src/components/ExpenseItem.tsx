@@ -24,9 +24,11 @@ export function ExpenseItem({
   showActions = false,
   showDate = true,
 }: ExpenseItemProps) {
-  const metadata = showDate
+  const baseMetadata = showDate
     ? `${expense.category} · ${formatShortDate(expense.expense_date)}`
     : expense.category;
+  const excludedFromBudget = expense.counts_toward_budget === false;
+  const metadata = excludedFromBudget ? `${baseMetadata} · Not in budget` : baseMetadata;
 
   return (
     <Pressable

@@ -7,6 +7,7 @@ import {
   calculateMonthlySpent,
   getMonthOverMonthChangePercent,
   getWeeklySpendingForMonth,
+  isCountedInBudget,
   sortExpensesNewestFirst,
 } from '@/utils/budgetCalculations';
 import {
@@ -60,7 +61,8 @@ export function useBudgetMetrics() {
     const dailySummary = calculateBudgetSummary(dailyLimit, dailySpent);
     const monthlySummary = calculateBudgetSummary(monthlyLimit, monthlySpent);
 
-    const recentExpenses = sortExpensesNewestFirst(expenses).slice(0, 5);
+    // Home only shows expenses that count toward the budget; excluded ones stay in the Expenses tab.
+    const recentExpenses = sortExpensesNewestFirst(expenses).filter(isCountedInBudget).slice(0, 5);
 
     return {
       dailySummary,

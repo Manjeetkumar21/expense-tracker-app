@@ -4,16 +4,18 @@ import {
   Platform,
   Pressable,
   ScrollView,
+  Switch,
   Text,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { X } from 'lucide-react-native';
 import { CATEGORIES } from '@/constants/categories';
 import { COLORS } from '@/constants/theme';
+import { BUDGET_TOGGLE_CATEGORY } from '@/types/database';
 import { ExpenseFormValues, expenseSchema } from '@/schemas/validation';
 import { useAppStore } from '@/store/useAppStore';
 import { getLocalDateString } from '@/utils/date';
@@ -60,8 +62,11 @@ export default function ExpenseFormScreen() {
       expense_date: existingExpense
         ? existingExpense.expense_date
         : getLocalDateString(),
+      counts_toward_budget: existingExpense ? existingExpense.counts_toward_budget : true,
     },
   });
+
+  const selectedCategory = useWatch({ control, name: 'category' });
 
   useEffect(() => {
     if (existingExpense) {
@@ -70,6 +75,7 @@ export default function ExpenseFormScreen() {
         description: existingExpense.description,
         category: existingExpense.category,
         expense_date: existingExpense.expense_date,
+        counts_toward_budget: existingExpense.counts_toward_budget,
       });
     }
   }, [existingExpense, reset]);
@@ -85,6 +91,9 @@ export default function ExpenseFormScreen() {
         description: values.description.trim(),
         category: values.category,
         expense_date: values.expense_date,
+        // The toggle only applies to Home; every other category always counts.
+        counts_toward_budget:
+          values.category === BUDGET_TOGGLE_CATEGORY ? values.counts_toward_budget : true,
       };
 
       if (isEditMode && existingExpense) {
@@ -230,6 +239,34 @@ export default function ExpenseFormScreen() {
                 </View>
               )}
             />
+
+            {selectedCategory === BUDGET_TOGGLE_CATEGORY ? (
+              <Controller
+                control={control}
+                name="counts_toward_budget"
+                render={({ field: { onChange, value } }) => (
+                  <View className="flex-row items-center justify-between gap-3 rounded-2xl border border-border bg-surface-primary px-4 py-3.5">
+                    <View className="flex-1">
+                      <Text className="font-medium text-[15px] text-ink-primary">
+                        Counts toward my budget
+                      </Text>
+                      <Text className="mt-0.5 font-medium text-[12px] leading-4 text-ink-muted">
+                        Turn off for money you send home. It&apos;s still saved in Expenses but
+                        won&apos;t affect your home budgets.
+                      </Text>
+                    </View>
+                    <Switch
+                      value={value}
+                      onValueChange={onChange}
+                      disabled={isSaving}
+                      trackColor={{ false: COLORS.surfaceSecondary, true: COLORS.brand }}
+                      thumbColor={COLORS.background}
+                      accessibilityLabel="Counts toward my budget"
+                    />
+                  </View>
+                )}
+              />
+            ) : null}
 
             <Controller
               control={control}

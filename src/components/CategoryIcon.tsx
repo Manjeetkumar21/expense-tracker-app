@@ -5,6 +5,7 @@ import {
   Film,
   Fuel,
   House,
+  KeyRound,
   Receipt,
   ShoppingBag,
   Tag,
@@ -42,6 +43,8 @@ export function CategoryIcon({
         return <Receipt size={size} color={iconColor} strokeWidth={1.85} />;
       case 'Home':
         return <House size={size} color={iconColor} strokeWidth={1.85} />;
+      case 'Rent':
+        return <KeyRound size={size} color={iconColor} strokeWidth={1.85} />;
       case 'Petrol':
         return <Fuel size={size} color={iconColor} strokeWidth={1.85} />;
       case 'Other':

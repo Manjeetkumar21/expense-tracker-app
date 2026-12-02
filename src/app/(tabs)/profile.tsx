@@ -113,7 +113,11 @@ export default function ProfileScreen() {
   }, [user]);
 
   const totalExpenses = expenses.length;
-  const monthlySpent = useMemo(() => calculateMonthlySpent(expenses), [expenses]);
+  // Profile is a full record of spending, so it includes expenses kept out of budgets.
+  const monthlySpent = useMemo(
+    () => calculateMonthlySpent(expenses, new Date(), { includeExcluded: true }),
+    [expenses]
+  );
   const totalLifetimeSpent = useMemo(
     () => expenses.reduce((sum, e) => sum + Number(e.amount), 0),
     [expenses]

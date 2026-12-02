@@ -17,6 +17,7 @@ const makeExpense = (overrides: Partial<ExpenseRow>): ExpenseRow => ({
   category: overrides.category ?? 'Food',
   expense_date: overrides.expense_date ?? '2026-11-26',
   created_at: overrides.created_at ?? '2026-11-26T10:00:00.000Z',
+  counts_toward_budget: overrides.counts_toward_budget ?? true,
 });
 
 describe('calculateBudgetSummary', () => {

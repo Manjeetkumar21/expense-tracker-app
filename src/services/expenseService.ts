@@ -6,6 +6,9 @@ import {
   UpdateExpenseInput,
 } from '@/types/database';
 
+const EXPENSE_COLUMNS =
+  'id, user_id, amount, description, category, expense_date, created_at, counts_toward_budget';
+
 function normalizeExpenseRow(row: Record<string, unknown>): ExpenseRow {
   return {
     id: String(row.id),
@@ -15,13 +18,15 @@ function normalizeExpenseRow(row: Record<string, unknown>): ExpenseRow {
     category: row.category as ExpenseCategory,
     expense_date: String(row.expense_date),
     created_at: String(row.created_at),
+    // Rows saved before the column existed are counted, matching the migration default.
+    counts_toward_budget: row.counts_toward_budget !== false,
   };
 }
 
 export async function fetchUserExpenses(userId: string): Promise<ExpenseRow[]> {
   const { data, error } = await supabase
     .from('expenses')
-    .select('id, user_id, amount, description, category, expense_date, created_at')
+    .select(EXPENSE_COLUMNS)
     .eq('user_id', userId)
     .order('expense_date', { ascending: false })
     .order('created_at', { ascending: false });
@@ -45,8 +50,9 @@ export async function createExpense(
       description: input.description.trim(),
       category: input.category,
       expense_date: input.expense_date,
+      counts_toward_budget: input.counts_toward_budget,
     })
-    .select('id, user_id, amount, description, category, expense_date, created_at')
+    .select(EXPENSE_COLUMNS)
     .single();
 
   if (error || !data) {
@@ -68,10 +74,11 @@ export async function updateExpense(
       description: input.description.trim(),
       category: input.category,
       expense_date: input.expense_date,
+      counts_toward_budget: input.counts_toward_budget,
     })
     .eq('id', expenseId)
     .eq('user_id', userId)
-    .select('id, user_id, amount, description, category, expense_date, created_at')
+    .select(EXPENSE_COLUMNS)
     .single();
 
   if (error || !data) {

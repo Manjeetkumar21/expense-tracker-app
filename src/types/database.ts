@@ -5,11 +5,15 @@ export const EXPENSE_CATEGORIES = [
   'Entertainment',
   'Bills',
   'Home',
+  'Rent',
   'Petrol',
   'Other',
 ] as const;
 
 export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
+
+/** Only Home expenses can opt out of the home budgets. */
+export const BUDGET_TOGGLE_CATEGORY: ExpenseCategory = 'Home';
 
 export interface BudgetRow {
   id: string;
@@ -27,6 +31,8 @@ export interface ExpenseRow {
   category: ExpenseCategory;
   expense_date: string; // YYYY-MM-DD local calendar date
   created_at: string;
+  /** false = recorded for history but left out of the home budgets and savings. */
+  counts_toward_budget: boolean;
 }
 
 export interface MonthlyBudgetRow {
@@ -46,6 +52,7 @@ export interface CreateExpenseInput {
   description: string;
   category: ExpenseCategory;
   expense_date: string; // YYYY-MM-DD
+  counts_toward_budget: boolean;
 }
 
 export interface UpdateExpenseInput {
@@ -53,6 +60,7 @@ export interface UpdateExpenseInput {
   description: string;
   category: ExpenseCategory;
   expense_date: string; // YYYY-MM-DD
+  counts_toward_budget: boolean;
 }
 
 export const LEND_PLATFORMS = [

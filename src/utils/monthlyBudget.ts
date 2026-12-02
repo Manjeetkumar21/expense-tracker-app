@@ -1,6 +1,7 @@
 import { addMonths, format } from 'date-fns';
 import type { ExpenseRow, MonthlyBudgetRow } from '../types/database';
 import { getLocalMonthPrefix, parseLocalDate } from './date';
+import { isCountedInBudget } from './budgetCalculations';
 
 export interface MonthSavings {
   month: string; // YYYY-MM
@@ -43,6 +44,7 @@ export function getMonthlySavingsHistory(
   const spentByMonth = new Map<string, number>();
   let earliest = currentMonth;
   for (const expense of expenses) {
+    if (!isCountedInBudget(expense)) continue;
     const month = expense.expense_date.slice(0, 7);
     spentByMonth.set(month, (spentByMonth.get(month) ?? 0) + Number(expense.amount));
     if (month < earliest) earliest = month;
