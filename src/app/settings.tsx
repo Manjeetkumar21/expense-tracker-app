@@ -10,7 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CalendarDays, ChevronRight, PiggyBank, SlidersHorizontal, Wallet } from 'lucide-react-native';
+import { ArrowLeft, CalendarDays, ChevronRight, PiggyBank, SlidersHorizontal, Wallet } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { COLORS } from '@/constants/theme';
 import {
@@ -146,7 +146,7 @@ export default function SettingsScreen() {
   const currentMonthly = currentMonthlyLimit;
 
   return (
-    <SafeAreaView className="flex-1 bg-bg" edges={['top']}>
+    <SafeAreaView className="flex-1 bg-bg">
       <KeyboardAvoidingView className="flex-1" behavior="padding">
         <ScrollView
           className="flex-1 px-5"
@@ -154,11 +154,23 @@ export default function SettingsScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View className="pb-4 pt-2">
-            <Text className="font-bold text-[30px] leading-9 text-ink-primary">Settings</Text>
-            <Text className="mt-1 font-medium text-[14px] leading-5 text-ink-secondary">
-              Set daily and monthly spending limits
-            </Text>
+          <View className="flex-row items-start gap-3 pb-4 pt-2">
+            <Pressable
+              onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)')}
+              className="h-[48px] w-[48px] items-center justify-center rounded-xl border border-border bg-surface-primary active:bg-surface-secondary"
+              accessibilityRole="button"
+              accessibilityLabel="Back"
+            >
+              <ArrowLeft size={20} color={COLORS.textSecondary} strokeWidth={2} />
+            </Pressable>
+            <View className="flex-1">
+              <Text accessibilityRole="header" className="font-bold text-[30px] leading-9 text-ink-primary">
+                Settings
+              </Text>
+              <Text className="mt-1 font-medium text-[14px] leading-5 text-ink-secondary">
+                Set daily and monthly spending limits
+              </Text>
+            </View>
           </View>
 
           <View className="gap-4">

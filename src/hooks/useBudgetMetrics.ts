@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { AppState } from 'react-native';
 import { useAppStore } from '@/store/useAppStore';
 import {
@@ -8,7 +9,6 @@ import {
   getMonthOverMonthChangePercent,
   getWeeklySpendingForMonth,
   isCountedInBudget,
-  sortExpensesNewestFirst,
 } from '@/utils/budgetCalculations';
 import {
   formatFullDisplayDate,
@@ -20,7 +20,15 @@ import { getEffectiveMonthlyLimit } from '@/utils/monthlyBudget';
 
 export function useBudgetMetrics() {
   const budget = useAppStore((state) => state.budget);
-  const expenses = useAppStore((state) => state.expenses);
+  const expenses = useAppStore((state) => state.expenseIndex);
+  const recentExpenses = useAppStore(useShallow(state => {
+    const recent = [];
+    for (const row of state.expenses) {
+      if (isCountedInBudget(row)) recent.push(row);
+      if (recent.length === 5) break;
+    }
+    return recent;
+  }));
   const monthlyBudgets = useAppStore((state) => state.monthlyBudgets);
   const [referenceDate, setReferenceDate] = useState<Date>(() => new Date());
 
@@ -61,9 +69,6 @@ export function useBudgetMetrics() {
     const dailySummary = calculateBudgetSummary(dailyLimit, dailySpent);
     const monthlySummary = calculateBudgetSummary(monthlyLimit, monthlySpent);
 
-    // Home only shows expenses that count toward the budget; excluded ones stay in the Expenses tab.
-    const recentExpenses = sortExpensesNewestFirst(expenses).filter(isCountedInBudget).slice(0, 5);
-
     return {
       dailySummary,
       monthlySummary,
@@ -77,5 +82,5 @@ export function useBudgetMetrics() {
       hasBudgetConfigured:
         Boolean(budget) && (dailyLimit > 0 || monthlyLimit > 0),
     };
-  }, [budget, monthlyBudgets, expenses, referenceDate]);
+  }, [budget, monthlyBudgets, expenses, recentExpenses, referenceDate]);
 }

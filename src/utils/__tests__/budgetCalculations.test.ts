@@ -1,3 +1,4 @@
+import { buildExpensePage, summarizeExpenses } from '../expensePages';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -158,5 +159,36 @@ describe('grouping and filtering expenses', () => {
       }).length,
       1
     );
+  });
+});
+
+describe('expense pagination', () => {
+  const rows = Array.from({ length: 61 }, (_, i) => makeExpense({
+    id: String(i),
+    expense_date: i < 30 ? '2026-11-26' : '2026-11-25',
+  }));
+  const summary = summarizeExpenses(rows);
+
+  it('uses the full totals even when a day spans pages', () => {
+    const cache = new Map(rows.slice(0, 25).map(row => [row.id, row]));
+    const first = buildExpensePage(summary, 25, cache);
+    assert.equal(summary.amount, 6100);
+    assert.equal(first.sections[0].total, 3000);
+    assert.equal(first.sections[0].data.length, 25);
+    assert.deepEqual(first.missing, []);
+    const next = buildExpensePage(summary, 50, cache);
+    assert.deepEqual(next.missing, rows.slice(25, 50).map(row => row.id));
+    for (const row of rows.slice(25, 50).reverse()) cache.set(row.id, row);
+    const loaded = buildExpensePage(summary, 50, cache);
+    assert.deepEqual(loaded.sections.flatMap(section => section.data), rows.slice(0, 50));
+    assert.equal(buildExpensePage(summary, 75, cache).missing.length, 11);
+  });
+
+  it('finds older search results and limits uncached requests to one batch', () => {
+    const hits = summarizeExpenses(rows, '2026-11-25', '2026-11-25', new Set(['2', '58']));
+    assert.deepEqual(hits.ids, ['58']);
+    assert.equal(hits.amount, 100);
+    assert.deepEqual(buildExpensePage(hits, 25, new Map()).missing, ['58']);
+    assert.equal(buildExpensePage(summary, 75, new Map()).missing.length, 25);
   });
 });

@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-11T09:00:19.022Z",
+  "title": "Expense Tracker dashboard and navigation",
+  "extensions": {
+    "colorMeta": {
+      "canvas": {
+        "canonical": "#0C1418",
+        "displayName": "canvas",
+        "role": "neutral"
+      },
+      "surface": {
+        "canonical": "#16242A",
+        "displayName": "surface",
+        "role": "neutral"
+      },
+      "navigation": {
+        "canonical": "#131E23",
+        "displayName": "navigation",
+        "role": "neutral"
+      },
+      "divider": {
+        "canonical": "#2B3C42",
+        "displayName": "divider",
+        "role": "neutral"
+      },
+      "text": {
+        "canonical": "#EFF5F3",
+        "displayName": "text",
+        "role": "neutral"
+      },
+      "muted": {
+        "canonical": "#A4B8B7",
+        "displayName": "muted",
+        "role": "neutral"
+      },
+      "accent": {
+        "canonical": "#A9E0CE",
+        "displayName": "accent",
+        "role": "accent"
+      },
+      "selection": {
+        "canonical": "#29473F",
+        "displayName": "selection",
+        "role": "neutral"
+      },
+      "on-accent": {
+        "canonical": "#10251F",
+        "displayName": "on-accent",
+        "role": "neutral"
+      },
+      "warning": {
+        "canonical": "#F3CB8B",
+        "displayName": "warning",
+        "role": "semantic"
+      },
+      "overage": {
+        "canonical": "#F3AAA2",
+        "displayName": "overage",
+        "role": "semantic"
+      }
+    },
+    "motion": [
+      {
+        "name": "tab-pill-slide",
+        "value": "220ms",
+        "purpose": "Moves the active pill to the selected destination. Reduced motion uses an immediate update."
+      }
+    ]
+  },
+  "components": [],
+  "narrative": "## Overview\n\nUse this system for the Budget dashboard and shared bottom navigation. Dark teal surfaces carry a mint accent for primary actions, weekly spending, and selected tabs.\n\n## Typography\n\nUse Google Sans Flex. The monthly remaining, monthly spending, and daily remaining amounts use 24-unit Semibold with tabular figures. The page title uses 30-unit Bold, and selected tab labels use 11-unit Bold.\n\n## Layout\n\nUse a 20-unit dashboard gutter. Show monthly remaining and monthly spending together in a single tonal panel. Stack the figures when available width or text scaling requires it. Follow with the daily balance, the weekly chart, and then recent expenses.\n\n## Components\n\n- Put a five-unit meter beneath each configured budget. Use four vertical bars for the weekly spending chart and right-align currency amounts in recent expenses.\n- Arrange Budget and Expenses to the left of the center action, with Lend and Profile to its right. The dashboard gear opens Settings.\n- Float the 48-unit Add expense button halfway above the navigation surface. Round both top corners and curve the upper edge around the plus.\n- Move the active pill between the four destination icons in 220 ms. Update it immediately when reduced motion is enabled."
+}

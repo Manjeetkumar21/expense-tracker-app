@@ -4,13 +4,14 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { differenceInCalendarMonths, format, startOfMonth, subMonths } from 'date-fns';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { COLORS } from '@/constants/theme';
-import { ExpenseRow } from '@/types/database';
+import { ExpenseIndexRow } from '@/types/database';
 import { getWeeklySpendingForMonth } from '@/utils/budgetCalculations';
 import { formatCurrency } from '@/utils/currency';
 import { parseLocalDate } from '@/utils/date';
 
 interface WeeklySpendingChartProps {
-  expenses: ExpenseRow[];
+  expenses: ExpenseIndexRow[];
+  currentTotals: number[];
 }
 
 const WEEK_LABELS = ['Week 1', 'Week 2', 'Week 3', 'Week 4'] as const;
@@ -45,18 +46,14 @@ function normalizeWeeklyTotals(weeklyTotals: number[]): number[] {
   return [0, 0, 0, 0];
 }
 
-export function WeeklySpendingChart({ expenses }: WeeklySpendingChartProps) {
+export function WeeklySpendingChart({ expenses, currentTotals }: WeeklySpendingChartProps) {
   /** 0 = current month, 1 = last month, and so on. */
   const [monthOffset, setMonthOffset] = useState(0);
 
   const currentMonthStart = startOfMonth(new Date());
 
-  let earliestDate: string | null = null;
-  for (const expense of expenses) {
-    if (earliestDate === null || expense.expense_date < earliestDate) {
-      earliestDate = expense.expense_date;
-    }
-  }
+  // The expense index is newest first, including after edits.
+  const earliestDate = expenses.at(-1)?.expense_date;
   const maxOffset = earliestDate
     ? Math.max(differenceInCalendarMonths(currentMonthStart, parseLocalDate(earliestDate)), 0)
     : 0;
@@ -66,7 +63,9 @@ export function WeeklySpendingChart({ expenses }: WeeklySpendingChartProps) {
   const canGoPrevious = effectiveOffset < maxOffset;
   const canGoNext = effectiveOffset > 0;
 
-  const totals = normalizeWeeklyTotals(getWeeklySpendingForMonth(expenses, selectedMonth));
+  const totals = normalizeWeeklyTotals(
+    effectiveOffset === 0 ? currentTotals : getWeeklySpendingForMonth(expenses, selectedMonth)
+  );
   const monthTotal = totals.reduce((sum, value) => sum + value, 0);
   const maxValue = Math.max(...totals, 1);
   const monthName = format(selectedMonth, 'MMMM yyyy');

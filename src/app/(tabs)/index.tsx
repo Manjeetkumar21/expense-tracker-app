@@ -1,16 +1,16 @@
 import React from 'react';
 import {
   Pressable,
-  RefreshControl,
   ScrollView,
   Text,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { router } from 'expo-router';
 import { ChevronRight, ReceiptText, Settings } from 'lucide-react-native';
 import { COLORS } from '@/constants/theme';
 import { useBudgetMetrics } from '@/hooks/useBudgetMetrics';
+import { ElasticPage } from '@/components/motion/ElasticPage';
 import { useAppStore } from '@/store/useAppStore';
 import { EmptyState } from '@/components/EmptyState';
 import { ExpenseItem } from '@/components/ExpenseItem';
@@ -22,14 +22,10 @@ import { MonthlyOverviewCard } from '@/components/home/MonthlyOverviewCard';
 import { WeeklySpendingChart } from '@/components/home/WeeklySpendingChart';
 import { StaggerItem } from '@/components/motion/StaggerItem';
 
-export default function BudgetHomeScreen() {
-  const router = useRouter();
-
+function BudgetHomeScreen() {
   const isLoadingData = useAppStore((state) => state.isLoadingData);
-  const isRefreshing = useAppStore((state) => state.isRefreshing);
   const dataError = useAppStore((state) => state.dataError);
-  const loadUserData = useAppStore((state) => state.loadUserData);
-  const expenses = useAppStore((state) => state.expenses);
+  const expenses = useAppStore((state) => state.expenseIndex);
 
   const {
     dailySummary,
@@ -50,116 +46,114 @@ export default function BudgetHomeScreen() {
     router.push({ pathname: '/expense-form', params: { id: expenseId } });
   };
 
-  const openSettings = () => router.push('/(tabs)/settings');
+  const openSettings = () => router.push('/settings');
 
   return (
     <SafeAreaView className="flex-1 bg-bg" edges={['top']}>
-      <ScrollView
-        className="flex-1 px-5"
-        contentContainerStyle={{ paddingBottom: 108, paddingTop: 8 }}
-        refreshControl={
-          <RefreshControl
-            refreshing={isRefreshing}
-            onRefresh={() => void loadUserData({ isRefresh: true })}
-            tintColor={COLORS.brand}
-            colors={[COLORS.brand]}
-            progressBackgroundColor={COLORS.surfacePrimary}
-          />
-        }
-      >
-        <View className="flex-row items-start justify-between pb-4 pt-2">
-          <View className="flex-1 pr-3">
-            <Text className="font-bold text-[30px] leading-9 text-ink-primary">{greeting}</Text>
-            <Text className="mt-1 font-medium text-[14px] text-ink-secondary">
-              {todayDateLabel}
-            </Text>
-          </View>
-          <Pressable
-            onPress={openSettings}
-            className="h-11 w-11 items-center justify-center rounded-full border border-border bg-surface-primary active:bg-surface-secondary"
-            accessibilityRole="button"
-            accessibilityLabel="Open Settings"
+      <ElasticPage>
+        {(edgeProps) => (
+          <ScrollView
+            {...edgeProps}
+            className="flex-1 px-5"
+            contentContainerStyle={{ paddingBottom: 108, paddingTop: 8 }}
           >
-            <Settings size={20} color={COLORS.brandSoft} strokeWidth={1.85} />
-          </Pressable>
-        </View>
-
-        {dataError ? (
-          <View className="mb-4">
-            <FeedbackBanner type="error" message={dataError} />
-          </View>
-        ) : null}
-
-        {isLoadingData && recentExpenses.length === 0 ? (
-          <HomeSkeleton />
-        ) : (
-          <View className="gap-4">
-            <StaggerItem index={0}>
-              <MonthlyOverviewCard
-                monthlySpent={monthlySpent}
-                monthOverMonthPercent={monthOverMonthPercent}
-                weeklySpending={weeklySpending}
-              />
-            </StaggerItem>
-
-            <StaggerItem index={1}>
-              <View className="flex-row items-stretch gap-3">
-                <HomeBudgetMiniCard
-                  title="Daily Budget"
-                  summary={dailySummary}
-                  onConfigurePress={openSettings}
-                />
-                <HomeBudgetMiniCard
-                  title="Monthly Budget"
-                  summary={monthlySummary}
-                  onConfigurePress={openSettings}
-                />
+            <View className="flex-row items-start justify-between pb-4 pt-2">
+              <View className="flex-1 pr-3">
+                <Text className="font-bold text-[30px] leading-9 text-ink-primary">{greeting}</Text>
+                <Text className="mt-1 font-medium text-[14px] text-ink-secondary">
+                  {todayDateLabel}
+                </Text>
               </View>
-            </StaggerItem>
+              <Pressable
+                onPress={openSettings}
+                className="h-11 w-11 items-center justify-center rounded-full border border-border bg-surface-primary active:bg-surface-secondary"
+                accessibilityRole="button"
+                accessibilityLabel="Open Settings"
+              >
+                <Settings size={20} color={COLORS.brandSoft} strokeWidth={1.85} />
+              </Pressable>
+            </View>
 
-            <StaggerItem index={2}>
-              <WeeklySpendingChart expenses={expenses} />
-            </StaggerItem>
-
-            <StaggerItem index={3} style={{ marginTop: 4 }}>
-              <View className="mb-3 flex-row items-center justify-between">
-                <Text className="font-semibold text-[17px] text-ink-primary">Recent Expenses</Text>
-                <Pressable
-                  onPress={() => router.push('/(tabs)/expenses')}
-                  hitSlop={8}
-                  className="flex-row items-center gap-0.5 active:opacity-70"
-                >
-                  <Text className="font-medium text-[13px] text-brand-soft">View all</Text>
-                  <ChevronRight size={16} color={COLORS.brandSoft} strokeWidth={2} />
-                </Pressable>
+            {dataError ? (
+              <View className="mb-4">
+                <FeedbackBanner type="error" message={dataError} />
               </View>
+            ) : null}
 
-              {recentExpenses.length === 0 ? (
-                <EmptyState
-                  icon={<ReceiptText size={24} color={COLORS.brand} strokeWidth={1.8} />}
-                  title="No expenses yet"
-                  description="Tap + to record your first expense."
-                  actionLabel="Add Expense"
-                  onActionPress={handleOpenAddExpense}
-                />
-              ) : (
-                <View className="gap-2.5">
-                  {recentExpenses.map((expense) => (
-                    <ExpenseItem
-                      key={expense.id}
-                      expense={expense}
-                      onPress={(item) => handleEditExpense(item.id)}
-                      showDate
+            {isLoadingData && recentExpenses.length === 0 ? (
+              <HomeSkeleton />
+            ) : (
+              <View className="gap-4">
+                <StaggerItem index={0}>
+                  <MonthlyOverviewCard
+                    monthlySpent={monthlySpent}
+                    monthOverMonthPercent={monthOverMonthPercent}
+                    weeklySpending={weeklySpending}
+                  />
+                </StaggerItem>
+
+                <StaggerItem index={1}>
+                  <View className="flex-row items-stretch gap-3">
+                    <HomeBudgetMiniCard
+                      title="Daily Budget"
+                      summary={dailySummary}
+                      onConfigurePress={openSettings}
                     />
-                  ))}
-                </View>
-              )}
-            </StaggerItem>
-          </View>
+                    <HomeBudgetMiniCard
+                      title="Monthly Budget"
+                      summary={monthlySummary}
+                      onConfigurePress={openSettings}
+                    />
+                  </View>
+                </StaggerItem>
+
+                <StaggerItem index={2}>
+                  <WeeklySpendingChart expenses={expenses} currentTotals={weeklySpending} />
+                </StaggerItem>
+
+                <StaggerItem index={3} style={{ marginTop: 4 }}>
+                  <View className="mb-3 flex-row items-center justify-between">
+                    <Text className="font-semibold text-[17px] text-ink-primary">Recent Expenses</Text>
+                    <Pressable
+                      onPress={() => router.push('/(tabs)/expenses')}
+                      hitSlop={8}
+                      className="flex-row items-center gap-0.5 active:opacity-70"
+                    >
+                      <Text className="font-medium text-[13px] text-brand-soft">View all</Text>
+                      <ChevronRight size={16} color={COLORS.brandSoft} strokeWidth={2} />
+                    </Pressable>
+                  </View>
+
+                  {recentExpenses.length === 0 ? (
+                    <EmptyState
+                      icon={<ReceiptText size={24} color={COLORS.brand} strokeWidth={1.8} />}
+                      title="No expenses yet"
+                      description="Tap + to record your first expense."
+                      actionLabel="Add Expense"
+                      onActionPress={handleOpenAddExpense}
+                    />
+                  ) : (
+                    <View className="gap-2.5">
+                      {recentExpenses.map((expense) => (
+                        <ExpenseItem
+                          key={expense.id}
+                          expense={expense}
+                          onPress={(item) => handleEditExpense(item.id)}
+                          showDate
+                        />
+                      ))}
+                    </View>
+                  )}
+                </StaggerItem>
+              </View>
+            )}
+          </ScrollView>
         )}
-      </ScrollView>
+      </ElasticPage>
 
       <FloatingAddButton onPress={handleOpenAddExpense} />
     </SafeAreaView>
   );
 }
+
+export default React.memo(BudgetHomeScreen);

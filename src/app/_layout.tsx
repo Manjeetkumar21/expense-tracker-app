@@ -129,6 +129,7 @@ export default function RootLayout() {
         <Stack.Screen name="google-auth" options={{ animation: 'fade' }} />
         <Stack.Screen name="(auth)" />
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="settings" />
         <Stack.Screen
           name="expense-form"
           options={{

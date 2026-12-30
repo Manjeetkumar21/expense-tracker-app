@@ -6,6 +6,7 @@ import {
   CreateExpenseInput,
   CreateLendInput,
   ExpenseRow,
+  ExpenseIndexRow,
   LendRow,
   UpdateExpenseInput,
   UpdateLendInput,
@@ -33,6 +34,8 @@ interface AppState {
   authInitialized: boolean;
   budget: BudgetRow | null;
   monthlyBudgets: MonthlyBudgetRow[];
+  expenseIndex: ExpenseIndexRow[];
+  // Full details for Home and pages already requested by Expenses.
   expenses: ExpenseRow[];
   lends: LendRow[];
   isLoadingData: boolean;
@@ -57,13 +60,17 @@ export const useAppStore = create<AppState>((set, get) => ({
   authInitialized: false,
   budget: null,
   monthlyBudgets: [],
+  expenseIndex: [],
   expenses: [],
   lends: [],
   isLoadingData: false,
   isRefreshing: false,
   dataError: null,
 
-  setSession: (session) => set({ session }),
+  setSession: (session) => {
+    if (get().session?.user.id !== session?.user.id) get().clearUserData();
+    set({ session });
+  },
 
   setAuthInitialized: (authInitialized) => set({ authInitialized }),
 
@@ -71,6 +78,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({
       budget: null,
       monthlyBudgets: [],
+      expenseIndex: [],
       expenses: [],
       lends: [],
       isLoadingData: false,
@@ -84,6 +92,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       return;
     }
 
+    if (get().isLoadingData && !options.silent) return;
+    const initialIndex = get().expenseIndex;
     const { silent = false, isRefresh = false } = options;
 
     if (!silent) {
@@ -98,19 +108,27 @@ export const useAppStore = create<AppState>((set, get) => ({
         fetchUserLends(userId),
       ]);
 
+      if (get().session?.user.id !== userId) return;
+      if (get().expenseIndex !== initialIndex) {
+        // A write finished while the initial history was in flight.
+        await get().loadUserData({ silent: true });
+        return;
+      }
       set({
         budget,
         monthlyBudgets,
-        expenses: sortExpensesNewestFirst(expenses),
+        expenseIndex: expenses.index,
+        expenses: sortExpensesNewestFirst(expenses.rows),
         lends: sortLendsNewestFirst(lends),
         dataError: null,
       });
     } catch (error) {
+      if (get().session?.user.id !== userId) return;
       const message =
         error instanceof Error ? error.message : 'Unable to sync your financial data.';
       set({ dataError: message });
     } finally {
-      set({ isLoadingData: false, isRefreshing: false });
+      if (get().session?.user.id === userId) set({ isLoadingData: false, isRefreshing: false });
     }
   },
 
@@ -145,6 +163,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 
     const created = await createExpense(userId, input);
     set((state) => ({
+      expenseIndex: sortExpensesNewestFirst([created, ...state.expenseIndex]),
       expenses: sortExpensesNewestFirst([created, ...state.expenses]),
       dataError: null,
     }));
@@ -159,9 +178,10 @@ export const useAppStore = create<AppState>((set, get) => ({
 
     const updated = await updateExpense(userId, expenseId, input);
     set((state) => ({
-      expenses: sortExpensesNewestFirst(
-        state.expenses.map((item) => (item.id === expenseId ? updated : item))
+      expenseIndex: sortExpensesNewestFirst(
+        state.expenseIndex.map((row) => row.id === expenseId ? updated : row)
       ),
+      expenses: sortExpensesNewestFirst([updated, ...state.expenses.filter(row => row.id !== expenseId)]),
       dataError: null,
     }));
     return updated;
@@ -175,6 +195,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 
     await deleteExpense(userId, expenseId);
     set((state) => ({
+      expenseIndex: state.expenseIndex.filter((row) => row.id !== expenseId),
       expenses: state.expenses.filter((item) => item.id !== expenseId),
       dataError: null,
     }));

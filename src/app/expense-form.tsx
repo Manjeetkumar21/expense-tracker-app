@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import React, { useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -17,7 +17,8 @@ import { X } from 'lucide-react-native';
 import { CATEGORIES } from '@/constants/categories';
 import { COLORS } from '@/constants/theme';
 import { MOTION } from '@/constants/motion';
-import { BUDGET_TOGGLE_CATEGORY } from '@/types/database';
+import { BUDGET_TOGGLE_CATEGORY, type ExpenseRow } from '@/types/database';
+import { fetchExpenseDetails } from '@/services/expenseService';
 import { ExpenseFormValues, expenseSchema } from '@/schemas/validation';
 import { useAppStore } from '@/store/useAppStore';
 import { showToast } from '@/store/useToastStore';
@@ -35,17 +36,27 @@ export default function ExpenseFormScreen() {
   const params = useLocalSearchParams<{ id?: string }>();
   const expenseId = typeof params.id === 'string' ? params.id : undefined;
 
-  const expenses = useAppStore((state) => state.expenses);
+  const userId = useAppStore(state => state.session?.user.id);
+  const cached = useAppStore(state => expenseId ? state.expenses.find(row => row.id === expenseId) : undefined);
+  const [fetched, setFetched] = useState<ExpenseRow>();
+  const existingExpense = cached ?? (fetched?.id === expenseId && fetched?.user_id === userId ? fetched : undefined);
   const addExpense = useAppStore((state) => state.addExpense);
   const editExpense = useAppStore((state) => state.editExpense);
-  const loadUserData = useAppStore((state) => state.loadUserData);
 
-  const existingExpense = useMemo(
-    () => (expenseId ? expenses.find((item) => item.id === expenseId) : undefined),
-    [expenseId, expenses]
-  );
-
-  const isEditMode = Boolean(existingExpense);
+  const isEditMode = Boolean(expenseId);
+  const [loadFailed, setLoadFailed] = useState(false);
+  useEffect(() => {
+    if (!expenseId || !userId || existingExpense) return;
+    const controller = new AbortController();
+    fetchExpenseDetails(userId, [expenseId], controller.signal).then(([row]) => {
+      if (controller.signal.aborted) return;
+      if (row) setFetched(row);
+      else setLoadFailed(true);
+    }).catch(() => {
+      if (!controller.signal.aborted) setLoadFailed(true);
+    });
+    return () => controller.abort();
+  }, [expenseId, userId, existingExpense]);
 
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -113,9 +124,6 @@ export default function ExpenseFormScreen() {
         showToast('success', 'Expense saved');
       }
 
-      // Immediately refresh calculations from backend in the background
-      void loadUserData({ silent: true });
-
       // The toast lives above the navigator, so it stays visible after the form closes.
       router.back();
     } catch (error) {
@@ -126,6 +134,17 @@ export default function ExpenseFormScreen() {
       setIsSaving(false);
     }
   };
+
+  if (isEditMode && !existingExpense) {
+    return (
+      <SafeAreaView className="flex-1 justify-center gap-4 bg-bg px-5">
+        <Text className="text-center text-ink-primary">
+          {loadFailed ? 'Could not load this expense.' : 'Loading expense…'}
+        </Text>
+        <SecondaryButton label="Close" onPress={() => router.back()} />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView className="flex-1 bg-bg">

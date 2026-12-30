@@ -16,7 +16,7 @@ function monthLabel(month: string): string {
 
 export default function SavingsScreen() {
   const router = useRouter();
-  const expenses = useAppStore((state) => state.expenses);
+  const expenses = useAppStore((state) => state.expenseIndex);
   const monthlyBudgets = useAppStore((state) => state.monthlyBudgets);
 
   const history = useMemo(

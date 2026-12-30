@@ -1,4 +1,4 @@
-import type { ExpenseRow } from '../types/database';
+import type { ExpenseIndexRow, ExpenseRow } from '../types/database';
 import { getLocalDateString, getLocalMonthPrefix } from './date';
 
 export type BudgetStatus = 'normal' | 'warning' | 'exceeded' | 'unconfigured';
@@ -74,16 +74,16 @@ export interface SpendOptions {
 }
 
 /** Expenses that count toward home budgets, weekly trends and savings by default. */
-export function isCountedInBudget(expense: ExpenseRow): boolean {
+export function isCountedInBudget(expense: ExpenseIndexRow): boolean {
   return expense.counts_toward_budget !== false;
 }
 
-function filterSpendable(expenses: ExpenseRow[], options: SpendOptions): ExpenseRow[] {
+function filterSpendable(expenses: ExpenseIndexRow[], options: SpendOptions): ExpenseIndexRow[] {
   return options.includeExcluded ? expenses : expenses.filter(isCountedInBudget);
 }
 
 export function calculateDailySpent(
-  expenses: ExpenseRow[],
+  expenses: ExpenseIndexRow[],
   referenceDate: Date = new Date(),
   options: SpendOptions = {}
 ): number {
@@ -97,7 +97,7 @@ export function calculateDailySpent(
 }
 
 export function calculateMonthlySpent(
-  expenses: ExpenseRow[],
+  expenses: ExpenseIndexRow[],
   referenceDate: Date = new Date(),
   options: SpendOptions = {}
 ): number {
@@ -110,7 +110,7 @@ export function calculateMonthlySpent(
   }, 0);
 }
 
-export function sortExpensesNewestFirst(expenses: ExpenseRow[]): ExpenseRow[] {
+export function sortExpensesNewestFirst<T extends ExpenseIndexRow>(expenses: T[]): T[] {
   return [...expenses].sort((a, b) => {
     if (a.expense_date !== b.expense_date) {
       return b.expense_date.localeCompare(a.expense_date);
@@ -151,7 +151,7 @@ export interface ExpenseFilterOptions {
 }
 
 export function getWeeklySpendingForMonth(
-  expenses: ExpenseRow[],
+  expenses: ExpenseIndexRow[],
   referenceDate: Date = new Date()
 ): number[] {
   const monthPrefix = getLocalMonthPrefix(referenceDate);
@@ -170,7 +170,7 @@ export function getWeeklySpendingForMonth(
 
 /** Month-over-month spend change in percent; null if no meaningful baseline. */
 export function getMonthOverMonthChangePercent(
-  expenses: ExpenseRow[],
+  expenses: ExpenseIndexRow[],
   referenceDate: Date = new Date()
 ): number | null {
   const current = calculateMonthlySpent(expenses, referenceDate);

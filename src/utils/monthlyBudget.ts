@@ -1,5 +1,5 @@
 import { addMonths, format } from 'date-fns';
-import type { ExpenseRow, MonthlyBudgetRow } from '../types/database';
+import type { ExpenseIndexRow, MonthlyBudgetRow } from '../types/database';
 import { getLocalMonthPrefix, parseLocalDate } from './date';
 import { isCountedInBudget } from './budgetCalculations';
 
@@ -35,7 +35,7 @@ export function getEffectiveMonthlyLimit(
  * The current month is excluded: it is still in progress, so nothing is saved or owed yet.
  */
 export function getMonthlySavingsHistory(
-  expenses: ExpenseRow[],
+  expenses: ExpenseIndexRow[],
   budgets: MonthlyBudgetRow[],
   referenceDate: Date = new Date()
 ): MonthSavings[] {

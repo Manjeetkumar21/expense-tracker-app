@@ -35,6 +35,10 @@ export interface ExpenseRow {
   counts_toward_budget: boolean;
 }
 
+export type ExpenseIndexRow = Pick<ExpenseRow,
+  'id' | 'expense_date' | 'created_at' | 'amount' | 'counts_toward_budget'
+>;
+
 export interface MonthlyBudgetRow {
   user_id: string;
   month: string; // YYYY-MM, the limit applies from this month until a newer row exists
