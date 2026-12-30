@@ -7,6 +7,7 @@ import {
   calculateMonthlySpent,
   filterExpenses,
   groupExpensesByDate,
+  getWeeklySpendingForMonth,
 } from '../budgetCalculations';
 import type { ExpenseRow } from '../../types/database';
 
@@ -191,4 +192,18 @@ describe('expense pagination', () => {
     assert.deepEqual(buildExpensePage(hits, 25, new Map()).missing, ['58']);
     assert.equal(buildExpensePage(summary, 75, new Map()).missing.length, 25);
   });
+});
+
+describe('monthly spending ranges', () => {
+  for (const [year, month, lastDay] of [[2026, 2, 28], [2028, 2, 29], [2026, 4, 30], [2026, 12, 31]]) {
+    it('counts each day once in a ' + lastDay + '-day month', () => {
+      const rows = Array.from({ length: lastDay }, (_, day) => makeExpense({
+        amount: 1,
+        expense_date: [year, month, day + 1].map(value => String(value).padStart(2, '0')).join('-'),
+      }));
+      const expected = [7, 7, 7, 7];
+      if (lastDay > 28) expected.push(lastDay - 28);
+      assert.deepEqual(getWeeklySpendingForMonth(rows, new Date(year, month - 1, 1)), expected);
+    });
+  }
 });

@@ -23,11 +23,13 @@ export function ElasticPage({ children }: { children: (props: EdgeProps) => Reac
   const origin = useSharedValue(0);
   const startX = useSharedValue(0);
   const vertical = useSharedValue(false);
+  const edge = useSharedValue(0);
   const pull = useSharedValue(0);
 
   // Observe the drag without claiming taps or horizontal filter scrolling.
   const gesture = useManualGesture({
     enabled,
+    shouldCancelWhenOutside: false,
     onTouchesDown(event) {
       'worklet';
       if (event.numberOfTouches !== 1) {
@@ -38,6 +40,7 @@ export function ElasticPage({ children }: { children: (props: EdgeProps) => Reac
       if (!touch) return;
       startX.set(touch.absoluteX);
       vertical.set(false);
+      edge.set(0);
       // Catch a returning page at its current position, without a jump.
       cancelAnimation(pull);
       const limit = Math.min(MAX_PULL, viewport.get() * 0.32);
@@ -61,17 +64,24 @@ export function ElasticPage({ children }: { children: (props: EdgeProps) => Reac
       }
       const end = content.get() - viewport.get();
       const atEdge = delta > 0 ? offset.get() <= 1 : offset.get() >= end - 1;
-      if (!atEdge) {
+      if (!edge.get() && !atEdge) {
         origin.set(y);
         pull.set(0);
         return;
       }
+      if (!edge.get()) {
+        edge.set(delta >= 0 ? 1 : -1);
+        GestureStateManager.activate(event.handlerTag);
+      }
+      // Once stretched, follow the finger even if the list reports a new offset.
+      const distance = edge.get() * Math.max(0, edge.get() * delta);
       const limit = Math.min(MAX_PULL, viewport.get() * 0.32);
-      pull.set(limit * Math.tanh(delta * 0.9 / limit));
+      pull.set(limit * Math.tanh(distance * 0.9 / limit));
     },
     onTouchesUp(event) {
       'worklet';
-      GestureStateManager.fail(event.handlerTag);
+      if (edge.get()) GestureStateManager.deactivate(event.handlerTag);
+      else GestureStateManager.fail(event.handlerTag);
     },
     onFinalize() {
       'worklet';

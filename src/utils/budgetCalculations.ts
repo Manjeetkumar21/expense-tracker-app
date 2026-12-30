@@ -1,3 +1,4 @@
+import { getDaysInMonth } from 'date-fns';
 import type { ExpenseIndexRow, ExpenseRow } from '../types/database';
 import { getLocalDateString, getLocalMonthPrefix } from './date';
 
@@ -155,13 +156,13 @@ export function getWeeklySpendingForMonth(
   referenceDate: Date = new Date()
 ): number[] {
   const monthPrefix = getLocalMonthPrefix(referenceDate);
-  const buckets = [0, 0, 0, 0];
+  const buckets = Array<number>(Math.ceil(getDaysInMonth(referenceDate) / 7)).fill(0);
 
   for (const expense of expenses) {
     if (!isCountedInBudget(expense)) continue;
     if (!expense.expense_date.startsWith(monthPrefix)) continue;
     const day = Number.parseInt(expense.expense_date.split('-')[2] ?? '1', 10);
-    const weekIndex = Math.min(Math.max(Math.floor((day - 1) / 7), 0), 3);
+    const weekIndex = Math.floor((day - 1) / 7);
     buckets[weekIndex] += Number(expense.amount);
   }
 

@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { differenceInCalendarMonths, format, startOfMonth, subMonths } from 'date-fns';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import { useMotionEnabled } from '@/hooks/useMotionEnabled';
+import { differenceInCalendarMonths, format, getDaysInMonth, startOfMonth, subMonths } from 'date-fns';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { COLORS } from '@/constants/theme';
 import { ExpenseIndexRow } from '@/types/database';
@@ -14,7 +16,6 @@ interface WeeklySpendingChartProps {
   currentTotals: number[];
 }
 
-const WEEK_LABELS = ['Week 1', 'Week 2', 'Week 3', 'Week 4'] as const;
 const PLOT_HEIGHT = 108;
 const LABEL_GAP = 18;
 
@@ -37,18 +38,15 @@ function compactAmount(amount: number): string {
   return `₹${value}`;
 }
 
-function normalizeWeeklyTotals(weeklyTotals: number[]): number[] {
-  if (weeklyTotals.length === 4) {
-    return weeklyTotals.map((value) =>
-      Number.isFinite(Number(value)) ? Number(value) : 0
-    );
-  }
-  return [0, 0, 0, 0];
-}
-
 export function WeeklySpendingChart({ expenses, currentTotals }: WeeklySpendingChartProps) {
   /** 0 = current month, 1 = last month, and so on. */
   const [monthOffset, setMonthOffset] = useState(0);
+  const [week, setWeek] = useState<number | null>(null);
+  const motion = useMotionEnabled();
+  function changeMonth(offset: number) {
+    setWeek(null);
+    setMonthOffset(offset);
+  }
 
   const currentMonthStart = startOfMonth(new Date());
 
@@ -63,23 +61,26 @@ export function WeeklySpendingChart({ expenses, currentTotals }: WeeklySpendingC
   const canGoPrevious = effectiveOffset < maxOffset;
   const canGoNext = effectiveOffset > 0;
 
-  const totals = normalizeWeeklyTotals(
-    effectiveOffset === 0 ? currentTotals : getWeeklySpendingForMonth(expenses, selectedMonth)
-  );
+  const totals = effectiveOffset === 0 ? currentTotals : getWeeklySpendingForMonth(expenses, selectedMonth);
+  const daysInMonth = getDaysInMonth(selectedMonth);
   const monthTotal = totals.reduce((sum, value) => sum + value, 0);
   const maxValue = Math.max(...totals, 1);
   const monthName = format(selectedMonth, 'MMMM yyyy');
+  const first = (week ?? 0) * 7 + 1;
+  const last = Math.min(first + 6, daysInMonth);
+  const days = last - first + 1;
+  const range = first === last ? String(first) : first + '–' + last;
 
   return (
     <View className="rounded-3xl border border-border bg-surface-primary px-4 pb-4 pt-4">
       <Text className="font-semibold text-[16px] leading-5 text-ink-primary">
-        Expenses overview
+        Weekly spending
       </Text>
 
       <View className="mt-3 flex-row items-center justify-between gap-3">
         <View className="flex-row items-center rounded-full border border-border bg-surface-secondary p-0.5">
           <Pressable
-            onPress={() => setMonthOffset(effectiveOffset + 1)}
+            onPress={() => changeMonth(effectiveOffset + 1)}
             disabled={!canGoPrevious}
             hitSlop={6}
             className="h-8 w-8 items-center justify-center rounded-full active:bg-bg"
@@ -100,7 +101,7 @@ export function WeeklySpendingChart({ expenses, currentTotals }: WeeklySpendingC
             {format(selectedMonth, 'MMM yyyy')}
           </Text>
           <Pressable
-            onPress={() => setMonthOffset(effectiveOffset - 1)}
+            onPress={() => changeMonth(effectiveOffset - 1)}
             disabled={!canGoNext}
             hitSlop={6}
             className="h-8 w-8 items-center justify-center rounded-full active:bg-bg"
@@ -127,6 +128,8 @@ export function WeeklySpendingChart({ expenses, currentTotals }: WeeklySpendingC
         </Text>
       </View>
 
+      <Animated.View key={monthName} entering={motion ? FadeIn.duration(250) : undefined}
+        exiting={motion ? FadeOut.duration(120) : undefined}>
       {monthTotal === 0 ? (
         <View className="mt-4 items-center justify-center rounded-2xl border border-dashed border-border px-4 py-8">
           <Text className="text-center font-medium text-[13px] leading-5 text-ink-muted">
@@ -143,8 +146,12 @@ export function WeeklySpendingChart({ expenses, currentTotals }: WeeklySpendingC
                   : 0;
 
               return (
-                <View
-                  key={WEEK_LABELS[index]}
+                <Pressable
+                  key={index}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Week ${index + 1}, ${formatCurrency(amount)}. Show dates`}
+                  accessibilityState={{ expanded: week === index }}
+                  onPress={() => setWeek(week === index ? null : index)}
                   className="flex-1 items-center justify-end"
                   style={{ height: PLOT_HEIGHT }}
                 >
@@ -173,7 +180,7 @@ export function WeeklySpendingChart({ expenses, currentTotals }: WeeklySpendingC
                   ) : (
                     <View className="h-1 w-7 rounded-full bg-border" />
                   )}
-                </View>
+                </Pressable>
               );
             })}
           </View>
@@ -181,14 +188,29 @@ export function WeeklySpendingChart({ expenses, currentTotals }: WeeklySpendingC
           <View className="mt-2 h-px bg-border" />
 
           <View className="mt-2 flex-row">
-            {WEEK_LABELS.map((label) => (
-              <View key={label} className="flex-1 items-center">
-                <Text className="font-medium text-[11px] leading-4 text-ink-muted">{label}</Text>
-              </View>
+            {totals.map((_, index) => (
+              <Pressable key={index} className="flex-1 items-center" accessibilityRole="button"
+                onPress={() => setWeek(week === index ? null : index)}>
+                <Text className="font-medium text-[12px] text-ink-secondary">Week {index + 1}</Text>
+              </Pressable>
             ))}
           </View>
+          {week !== null && week < totals.length && (
+            <Animated.View entering={motion ? FadeIn.duration(150) : undefined}
+              style={{ position: 'absolute', top: 0, alignSelf: week < totals.length / 2 ? 'flex-start' : 'flex-end' }}>
+              <Pressable onPress={() => setWeek(null)} accessibilityRole="button"
+                accessibilityHint="Dismiss week details"
+                className="rounded-xl border border-border bg-surface-elevated px-3 py-2">
+                <Text className="font-semibold text-[13px] text-ink-primary">
+                  {range} {monthName} · {days} {days === 1 ? 'day' : 'days'}
+                </Text>
+                <Text className="font-medium text-[13px] text-brand-soft">{formatCurrency(totals[week])} spent</Text>
+              </Pressable>
+            </Animated.View>
+          )}
         </View>
       )}
+      </Animated.View>
     </View>
   );
 }
