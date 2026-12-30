@@ -23,6 +23,8 @@ import { WeeklySpendingChart } from '@/components/home/WeeklySpendingChart';
 import { StaggerItem } from '@/components/motion/StaggerItem';
 
 function BudgetHomeScreen() {
+  const [selectedWeek, setSelectedWeek] = React.useState<number | null>(null);
+  const weekAtTouchStart = React.useRef<number | null>(null);
   const isLoadingData = useAppStore((state) => state.isLoadingData);
   const dataError = useAppStore((state) => state.dataError);
   const expenses = useAppStore((state) => state.expenseIndex);
@@ -50,6 +52,15 @@ function BudgetHomeScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-bg" edges={['top']}>
+      <View
+        style={{ flex: 1 }}
+        collapsable={false}
+        onStartShouldSetResponderCapture={() => {
+          weekAtTouchStart.current = selectedWeek;
+          if (selectedWeek !== null) setSelectedWeek(null);
+          return false;
+        }}
+      >
       <ElasticPage>
         {(edgeProps) => (
           <ScrollView
@@ -108,7 +119,13 @@ function BudgetHomeScreen() {
                 </StaggerItem>
 
                 <StaggerItem index={2}>
-                  <WeeklySpendingChart expenses={expenses} currentTotals={weeklySpending} />
+                  <WeeklySpendingChart expenses={expenses} currentTotals={weeklySpending}
+                    week={selectedWeek} setWeek={setSelectedWeek}
+                    onWeekPress={index => {
+                      const previous = selectedWeek ?? weekAtTouchStart.current;
+                      weekAtTouchStart.current = null;
+                      setSelectedWeek(previous === index ? null : index);
+                    }} />
                 </StaggerItem>
 
                 <StaggerItem index={3} style={{ marginTop: 4 }}>
@@ -152,6 +169,7 @@ function BudgetHomeScreen() {
       </ElasticPage>
 
       <FloatingAddButton onPress={handleOpenAddExpense} />
+      </View>
     </SafeAreaView>
   );
 }

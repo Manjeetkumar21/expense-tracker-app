@@ -14,6 +14,9 @@ import { parseLocalDate } from '@/utils/date';
 interface WeeklySpendingChartProps {
   expenses: ExpenseIndexRow[];
   currentTotals: number[];
+  week: number | null;
+  setWeek: (value: number | null) => void;
+  onWeekPress: (index: number) => void;
 }
 
 const PLOT_HEIGHT = 108;
@@ -38,10 +41,9 @@ function compactAmount(amount: number): string {
   return `₹${value}`;
 }
 
-export function WeeklySpendingChart({ expenses, currentTotals }: WeeklySpendingChartProps) {
+export function WeeklySpendingChart({ expenses, currentTotals, week, setWeek, onWeekPress }: WeeklySpendingChartProps) {
   /** 0 = current month, 1 = last month, and so on. */
   const [monthOffset, setMonthOffset] = useState(0);
-  const [week, setWeek] = useState<number | null>(null);
   const motion = useMotionEnabled();
   function changeMonth(offset: number) {
     setWeek(null);
@@ -151,7 +153,7 @@ export function WeeklySpendingChart({ expenses, currentTotals }: WeeklySpendingC
                   accessibilityRole="button"
                   accessibilityLabel={`Week ${index + 1}, ${formatCurrency(amount)}. Show dates`}
                   accessibilityState={{ expanded: week === index }}
-                  onPress={() => setWeek(week === index ? null : index)}
+                  onPress={() => onWeekPress(index)}
                   className="flex-1 items-center justify-end"
                   style={{ height: PLOT_HEIGHT }}
                 >
@@ -190,7 +192,7 @@ export function WeeklySpendingChart({ expenses, currentTotals }: WeeklySpendingC
           <View className="mt-2 flex-row">
             {totals.map((_, index) => (
               <Pressable key={index} className="flex-1 items-center" accessibilityRole="button"
-                onPress={() => setWeek(week === index ? null : index)}>
+                onPress={() => onWeekPress(index)}>
                 <Text className="font-medium text-[12px] text-ink-secondary">Week {index + 1}</Text>
               </Pressable>
             ))}
