@@ -78,7 +78,10 @@ export const LEND_PLATFORMS = [
 /** Sentinel option in the form; the typed free-text name is what gets saved. */
 export const LEND_PLATFORM_OTHER = 'Other' as const;
 
+export type LoanKind = 'lent' | 'borrowed' | 'received' | 'repaid';
+
 export interface LendRow {
+  kind: LoanKind;
   id: string;
   user_id: string;
   person_name: string;
@@ -89,6 +92,7 @@ export interface LendRow {
 }
 
 export interface CreateLendInput {
+  kind: LoanKind;
   person_name: string;
   amount: number;
   platform: string;

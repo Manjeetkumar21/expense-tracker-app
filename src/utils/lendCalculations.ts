@@ -87,3 +87,21 @@ export function filterLends(lends: LendRow[], options: LendFilterOptions): LendR
     return true;
   });
 }
+
+export const loanLabels = {
+  lent: 'Lent', borrowed: 'Borrowed', received: 'Repayment received', repaid: 'Repayment made',
+} as const;
+
+export function personBalances(rows: LendRow[]) {
+  const people = new Map<string, { receivable: number; payable: number }>();
+  for (const row of rows) {
+    const balance = people.get(row.person_name) ?? { receivable: 0, payable: 0 };
+    const cents = Math.round(row.amount * 100);
+    if (row.kind === 'borrowed') balance.payable += cents;
+    else if (row.kind === 'repaid') balance.payable -= cents;
+    else if (row.kind === 'received') balance.receivable -= cents;
+    else balance.receivable += cents;
+    people.set(row.person_name, balance);
+  }
+  return people;
+}

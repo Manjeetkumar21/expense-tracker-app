@@ -18,7 +18,9 @@ import { MOTION } from '@/constants/motion';
 import { LendFormValues, LEND_PLATFORM_OPTIONS, lendSchema } from '@/schemas/validation';
 import { useAppStore } from '@/store/useAppStore';
 import { showToast } from '@/store/useToastStore';
-import { LendRow, LEND_PLATFORMS, LEND_PLATFORM_OTHER } from '@/types/database';
+import { loanLabels, personBalances } from '@/utils/lendCalculations';
+import { formatCurrency } from '@/utils/currency';
+import { LoanKind, LendRow, LEND_PLATFORMS, LEND_PLATFORM_OTHER } from '@/types/database';
 import { getLocalDateString } from '@/utils/date';
 import { AmountInput } from '@/components/AmountInput';
 import { DatePickerField } from '@/components/DatePickerField';
@@ -54,7 +56,7 @@ function getDefaultValues(lend?: LendRow): LendFormValues {
 
 export default function LendFormScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ id?: string }>();
+  const params = useLocalSearchParams<{ id?: string; person?: string; kind?: LoanKind }>();
   const lendId = typeof params.id === 'string' ? params.id : undefined;
 
   const lends = useAppStore((state) => state.lends);
@@ -66,7 +68,10 @@ export default function LendFormScreen() {
     [lendId, lends]
   );
 
-  const isEditMode = Boolean(existingLend);
+  const isEditMode = Boolean(lendId);
+  const choice: LoanKind = params.kind && Object.hasOwn(loanLabels, params.kind) ? params.kind : 'lent';
+  const kind = existingLend?.kind ?? choice;
+  const balances = useMemo(() => personBalances(lends.filter(row => row.id !== lendId)), [lends, lendId]);
 
   const amountInputRef = useRef<ComponentRef<typeof TextInput>>(null);
   useEffect(() => {
@@ -83,10 +88,11 @@ export default function LendFormScreen() {
     control,
     handleSubmit,
     reset,
+    setValue,
     formState: { errors },
   } = useForm<LendFormValues>({
     resolver: zodResolver(lendSchema),
-    defaultValues: getDefaultValues(existingLend),
+    defaultValues: { ...getDefaultValues(existingLend), person_name: existingLend?.person_name ?? params.person ?? '' },
   });
 
   useEffect(() => {
@@ -95,6 +101,11 @@ export default function LendFormScreen() {
     }
   }, [existingLend, reset]);
 
+  const person = useWatch({ control, name: 'person_name' }).trim();
+  const repayment = kind === 'received' || kind === 'repaid';
+  const available = (balances.get(person)?.[kind === 'received' ? 'receivable' : 'payable'] ?? 0) / 100;
+  const suggestions = [...balances.keys()].filter(name => name !== person && name.toLowerCase().includes(person.toLowerCase())).slice(0, 6);
+
   const selectedPlatform = useWatch({ control, name: 'platform' });
 
   const onSubmit = async (values: LendFormValues) => {
@@ -102,7 +113,11 @@ export default function LendFormScreen() {
     setIsSaving(true);
 
     try {
+      if (lendId && !existingLend) throw new Error('This transaction is unavailable.');
+      if (!/^\d+(?:\.\d{1,2})?$/.test(values.amount.trim())) throw new Error('Enter an amount with up to two decimal places.');
+      if (repayment && Number(values.amount) > available) throw new Error('Repayment exceeds the outstanding balance for this person.');
       const payload = {
+        kind,
         person_name: values.person_name.trim(),
         amount: Number(values.amount),
         platform:
@@ -114,10 +129,10 @@ export default function LendFormScreen() {
 
       if (isEditMode && existingLend) {
         await editLend(existingLend.id, payload);
-        showToast('success', 'Lend updated');
+        showToast('success', 'Transaction updated');
       } else {
         await addLend(payload);
-        showToast('success', 'Lend saved');
+        showToast('success', 'Transaction saved');
       }
 
       // The toast lives above the navigator, so it stays visible after the form closes.
@@ -138,7 +153,7 @@ export default function LendFormScreen() {
       >
         <View className="flex-row items-center justify-between border-b border-border px-5 py-4">
           <Text className="font-semibold text-[20px] text-ink-primary">
-            {isEditMode ? 'Edit Lend' : 'Add Lend'}
+            {isEditMode ? 'Edit transaction' : { lent: 'Record money lent', borrowed: 'Record money borrowed', received: 'Receive repayment', repaid: 'Make repayment' }[kind]}
           </Text>
           <Pressable
             onPress={() => router.back()}
@@ -186,7 +201,7 @@ export default function LendFormScreen() {
                   value={value}
                   onChangeText={onChange}
                   onBlur={onBlur}
-                  placeholder="Who did you lend to?"
+                  placeholder="Saved name, e.g. Ritik (work)"
                   autoCapitalize="words"
                   maxLength={80}
                   editable={!isSaving}
@@ -195,6 +210,15 @@ export default function LendFormScreen() {
               )}
             />
 
+            <View className="gap-2">
+              <Text className="text-ink-secondary">Choose a saved name, or use a distinct label for someone new.</Text>
+              <View className="flex-row flex-wrap gap-2">
+                {suggestions.map(name => <Pressable key={name} onPress={() => setValue('person_name', name)} className="rounded-xl bg-surface-secondary px-3 py-2">
+                  <Text className="text-brand-soft">{name}</Text>
+                </Pressable>)}
+              </View>
+              {repayment && person ? <Text className="font-semibold text-ink-primary">Outstanding: {formatCurrency(available)}</Text> : null}
+            </View>
             <Controller
               control={control}
               name="platform"
@@ -269,7 +293,7 @@ export default function LendFormScreen() {
 
             <View className="mt-2 gap-3">
               <PrimaryButton
-                label={isEditMode ? 'Update Lend' : 'Save Lend'}
+                label={isEditMode ? 'Update transaction' : 'Save transaction'}
                 onPress={handleSubmit(onSubmit)}
                 loading={isSaving}
               />

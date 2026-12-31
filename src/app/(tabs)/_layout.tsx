@@ -210,7 +210,7 @@ export default function TabsLayout() {
         <Tabs.Screen
           name="lend"
           options={{
-            title: 'Lend',
+            title: 'Loans',
             tabBarIcon: ({ color }) => (
               <HandCoins size={22} color={color} strokeWidth={1.9} />
             ),

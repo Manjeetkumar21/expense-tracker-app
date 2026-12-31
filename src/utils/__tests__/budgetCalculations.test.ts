@@ -1,3 +1,5 @@
+import { personBalances } from '../lendCalculations';
+import type { LoanKind, LendRow , ExpenseRow } from '../../types/database';
 import { buildExpensePage, summarizeExpenses } from '../expensePages';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,7 +11,6 @@ import {
   groupExpensesByDate,
   getWeeklySpendingForMonth,
 } from '../budgetCalculations';
-import type { ExpenseRow } from '../../types/database';
 
 const makeExpense = (overrides: Partial<ExpenseRow>): ExpenseRow => ({
   id: overrides.id ?? 'exp-1',
@@ -206,4 +207,24 @@ describe('monthly spending ranges', () => {
       assert.deepEqual(getWeeklySpendingForMonth(rows, new Date(year, month - 1, 1)), expected);
     });
   }
+});
+
+describe('person loan balances', () => {
+  function entry(person: string, kind: LoanKind, amount: number): LendRow {
+    return { id: 'entry', user_id: 'owner', person_name: person, kind, amount,
+      lend_date: '2026-12-01', created_at: '2026-12-01', platform: 'Cash' };
+  }
+  it('tracks repeated loans and independent partial repayments in both directions', () => {
+    const history = [
+      entry('Ritik', 'lent', 500), entry('Ritik', 'lent', 200.25),
+      entry('Ritik', 'received', 300), entry('Ritik', 'received', 0.25),
+      entry('Ritik', 'borrowed', 100), entry('Ritik', 'borrowed', 30),
+      entry('Ritik', 'repaid', 20), entry('Ritik (work)', 'lent', 90),
+    ];
+    const accounts = personBalances(history);
+    assert.deepEqual(accounts.get('Ritik'), { receivable: 40000, payable: 11000 });
+    assert.deepEqual(accounts.get('Ritik (work)'), { receivable: 9000, payable: 0 });
+    const settled = personBalances([...history, entry('Ritik', 'received', 400), entry('Ritik', 'repaid', 110)]);
+    assert.deepEqual(settled.get('Ritik'), { receivable: 0, payable: 0 });
+  });
 });
